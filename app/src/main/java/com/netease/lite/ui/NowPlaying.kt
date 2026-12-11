@@ -731,8 +731,17 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier) {
     // 这里用 `framePos` + `derivedStateOf`：逐帧变的是 `framePos`，而 `active`
     // 只在跨过某一行的时间戳时才变，中间那些帧不会引起重组。
     val framePos = remember { mutableStateOf(vm.player.positionMs) }
+    // 2026-12-12 性能：原来是 withFrameNanos 逐帧轮询。120Hz 屏上这等于命令
+    // 系统「这个页面永远按 120 帧跑」—— LTPO 降不了频、帧时钟停不下来，
+    // 播放页放着不动也在满速重绘，发热掉帧都从这来。歌词换行是秒级事件，
+    // 50ms 一探足够（下面还有 +60ms 的提前量兜着，肉眼分不出）；真正需要
+    // 逐帧的是换行那几百毫秒的滚动缓动，那个循环在 LaunchedEffect(active)
+    // 里，跑完自己就停，不受这里影响。
     LaunchedEffect(Unit) {
-        while (true) withFrameNanos { framePos.value = vm.player.positionNow() }
+        while (true) {
+            framePos.value = vm.player.positionNow()
+            kotlinx.coroutines.delay(50)
+        }
     }
     // 最后一条时间戳不晚于当前进度的行就是正在唱的那句。
     //

@@ -678,6 +678,33 @@ class Downloader(
                 // 媒体库、还没写一个字节」之间被取消 —— 目录里留下一个 0B 文件
                 // （m01537 第④点）。音频既然已经拿全，这一步就该不管暂停一路做完。
                 withContext(NonCancellable + Dispatchers.IO) {
+                    // FLAC 的标签在这里补（见 Flac.kt）：重写文件头塞 Vorbis 标签
+                    // + 封面，音频帧原样。放在收尾而不是下载前，是为了不碰断点
+                    // 续传的字节账目；解析不出头（文件不对劲）就返回 null 原样
+                    // 复制，宁可没标签也不能把下好的歌写坏。封面取不到也照写
+                    // 文字标签，不因此让整个下载失败。
+                    val flacHead = if (Id3.isFlac(fileNameForPart)) {
+                        runCatching {
+                            Flac.taggedHeader(
+                                partFile,
+                                Flac.Tags(
+                                    title = task.name,
+                                    // 歌手列表缺席时退回拼串，至少有一条 ARTIST。
+                                    artists = task.artists.map { it.name }
+                                        .filter { it.isNotBlank() }
+                                        .ifEmpty { listOf(task.artistText) },
+                                    album = task.album,
+                                    albumArtist = task.artistText,
+                                    trackNo = trackNo,
+                                    discNo = discNo,
+                                    songId = task.songId,
+                                ),
+                                cover = fetchCover(task.cover),
+                            )
+                        }.getOrNull()
+                    } else {
+                        null
+                    }
                     val sink = openSink(task, fileNameForPart)
                     if (sink == null) {
                         update(task.key) {
@@ -688,6 +715,17 @@ class Downloader(
                     try {
                         java.io.FileInputStream(partFile).use { input ->
                             sink.stream.use { out ->
+                                if (flacHead != null) {
+                                    // 新头 + 原音频帧。偏移是音频帧在 .part 里的
+                                    // 起点，旧元数据块整段丢弃（新头里已有替身）。
+                                    out.write(flacHead.first)
+                                    var toSkip = flacHead.second
+                                    while (toSkip > 0) {
+                                        val n = input.skip(toSkip)
+                                        if (n <= 0) break
+                                        toSkip -= n
+                                    }
+                                }
                                 input.copyTo(out, 64 * 1024)
                                 // 音频写完后补上文件末尾的 128 字节 ID3v1（现行官方就是这么收尾的）。
                                 // 补在最终文件上、不动 .part，断点续传的字节账目不受影响。

@@ -33,8 +33,14 @@ android {
         applicationId = "com.netease.lite"
         minSdk = 26
         targetSdk = 36
-        versionCode = 39
-        versionName = "1.2.5"
+        // CI 打的包版本号自动递增（2026-12-12）：versionCode 不涨，手机上
+        // 覆盖安装和应用内检查更新都分不出新旧。基数 2000 / 1.2.6 是复刻
+        // 公开仓时抬的 —— 新仓构建计数从 1 重新数，不抬档会打出比手机上
+        // 还旧的版本。本地打还是 39 / 1.2.5，注意装过 CI 包之后再装本地包
+        // 会被系统当降级拦下，要先卸。
+        val ciRun = System.getenv("CI_RUN_NUMBER")?.toIntOrNull()
+        versionCode = if (ciRun != null) 2000 + ciRun else 39
+        versionName = if (ciRun != null) "1.2.6.$ciRun" else "1.2.5"
     }
 
     androidResources {
@@ -127,6 +133,12 @@ dependencies {
 
     // SAF 目录索引（「本地扫描」用 ACTION_OPEN_DOCUMENT_TREE）。
     implementation("androidx.documentfile:documentfile:1.0.0")
+
+    // Baseline Profile 安装器（2026-12-12 性能）。我们没生成自己的 profile，
+    // 但 Compose / Media3 这些库自带 profile —— 没有这个依赖它们就只是躺在
+    // APK 里没人装。装上之后首次启动和列表首滑的热路径是预编译好的，
+    // 不用等 JIT 一边滑一边编译（「刚打开那几下最卡」主要就是这个）。
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // WebView 的 `addDocumentStartJavaScript` —— 往跨域的 `dl.reg.163.com` 表单 frame
     // 里装 postMessage 桥用的。老系统 WebView（< 88）没有这个能力，运行时用

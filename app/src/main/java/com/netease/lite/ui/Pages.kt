@@ -66,6 +66,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -255,7 +257,9 @@ fun SongList(
             // 列表一换（下载完一首、回到这一页刷新）每行的身份就全变了 —— 已经组合好的
             // item 全部作废、重新组合一遍（封面重新解码、菜单重新构建），哪怕内容一字未改。
             // 给了 key 之后同一首歌还是同一行，Compose 直接复用，只有真正变化的行才重组。
-            items(shown.size, key = { shown[it].id }) { i ->
+            // contentType 让 LazyColumn 知道「行和行是一种东西、页头是另一种」，
+            // 滑出屏幕的行可以直接回收给新进场的行用，不用重新搭一遍结构。
+            items(shown.size, key = { shown[it].id }, contentType = { "song" }) { i ->
                 val song = shown[i]
                 SongRow(
                     song = song,
@@ -1411,10 +1415,105 @@ private fun PlaySettings(vm: AppViewModel) {
     )
     SettingSwitch(
         title = "会员曲目换源播放",
-        sub = "会员/付费曲放不了时，改从第三方音源取同一首歌的音频来播。听到的不是网易的音频",
+        sub = "会员/付费曲放不了时，先走下面填的自建接口取同一首歌，不行再退到公益音源。听到的不是网易的音频",
         checked = vm.unblockVip,
         onChange = { vm.updateUnblockVip(it) },
     )
+    // 自建 GD-API 的密匙（2026-12-12）。只在换源开着时出现：关着的时候这一栏
+    // 填了也不生效，留着只会让人以为「填了怎么还放不了」。
+    if (vm.unblockVip) {
+        var keyText by remember { mutableStateOf(vm.gdApiKey) }
+        var baseText by remember { mutableStateOf(vm.gdApiBase) }
+        var showKey by remember { mutableStateOf(false) }
+        Text(
+            "换源接口（自建 GD-API 地址）",
+            color = skin.text0,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+        OutlinedTextField(
+            value = baseText,
+            onValueChange = { baseText = it },
+            singleLine = true,
+            // 地址栏：别让输入法自动大写/联想把域名改了。
+            keyboardOptions = KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
+                autoCorrectEnabled = false,
+            ),
+            placeholder = { Text("域名或完整网址，如 gd.example.com") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = skin.text0),
+        )
+        Text(
+            "只填域名、带 https://、连 /api.php 一起粘都行。地址和密匙都只存在本机，代码里不写死。",
+            color = skin.text3,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+        Text(
+            "换源密匙",
+            color = skin.text0,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+        OutlinedTextField(
+            value = keyText,
+            onValueChange = { keyText = it },
+            singleLine = true,
+            // 默认打码：设置页常被人截图问问题，密匙明文躺在那儿迟早被截出去。
+            // 要核对粘得对不对，点下面的「显示」。
+            visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+            placeholder = { Text("粘贴 GD-API 密匙") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = skin.text0),
+        )
+        Text(
+            when {
+                vm.gdApiBase.isBlank() ->
+                    "还没填接口地址：自建接口会被跳过，只用公益音源（拿不到无损）。地址和密匙各填一次就行。"
+                vm.gdApiKey.isBlank() ->
+                    "地址有了，还差密匙：没密匙自建接口一样会被跳过。"
+                else ->
+                    "地址和密匙都已存在本机。换域名或换密匙时改这里保存即可，不用重新装应用。"
+            },
+            color = skin.text3,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton("保存", primary = true) {
+                vm.updateGdApiBase(baseText)
+                vm.updateGdApiKey(keyText)
+                // 回读存下的那份（setter 做过 trim），框里别留着带尾随换行的原文。
+                baseText = vm.gdApiBase
+                keyText = vm.gdApiKey
+                vm.notify("换源接口已保存")
+            }
+            PillButton("测试连接") {
+                // 先存再测：不然用户粘完直接点测试，测的还是旧地址/旧密匙，
+                // 结论和框里看到的对不上。
+                vm.updateGdApiBase(baseText)
+                vm.updateGdApiKey(keyText)
+                baseText = vm.gdApiBase
+                keyText = vm.gdApiKey
+                vm.testGdApiKey()
+            }
+            PillButton(if (showKey) "隐藏" else "显示") { showKey = !showKey }
+        }
+        vm.gdApiStatus?.let { status ->
+            Text(
+                status,
+                color = skin.text0,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+    }
     SettingSwitch(
         title = "启动时自动签到",
         sub = "打开应用就顺手把每日签到点掉",
@@ -1727,9 +1826,9 @@ private fun AboutSettings(vm: AppViewModel) {
     // 仓库地址（用户 m05071 第③点）：点一下用浏览器打开。
     SettingRow(
         title = "GitHub 仓库",
-        sub = "github.com/MaiMai0812/netease-lite-android",
+        sub = "github.com/yfzoyz/netease-lite-android",
         checked = false,
-        onClick = { open("https://github.com/MaiMai0812/netease-lite-android") },
+        onClick = { open("https://github.com/yfzoyz/netease-lite-android") },
     )
     SettingRow(
         title = "电脑版",
@@ -1763,8 +1862,8 @@ private fun AboutSettings(vm: AppViewModel) {
         )
     }
 
-    // 检查更新（1.2.5）：有新版本才弹。安卓端不在应用内下载 —— 「去下载」用系统
-    // 浏览器打开 GitHub Release 页，安装交给系统。
+    // 检查更新：有新版本才弹。仓库公开后升级全在应用内走（下包 + 系统安装器），
+    // 这版 Release 没挂 APK 时才退回浏览器打开发布页。
     vm.updateInfo?.let { info ->
         val notes = remember(info.notes) {
             info.notes
@@ -1791,14 +1890,26 @@ private fun AboutSettings(vm: AppViewModel) {
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "安卓端不在应用内下载安装包，点「去下载」会打开 GitHub 发布页。",
+                        when {
+                            vm.updateProgress >= 0 -> "正在下载升级包… ${vm.updateProgress}%"
+                            info.apkUrl.isEmpty() -> "这个版本没挂安装包，点「去发布页」用浏览器看。"
+                            else -> "点「下载并安装」就在应用里下包，下完拉起系统安装器。" +
+                                if (info.apkSize > 0) "包大小约 ${info.apkSize / 1024 / 1024} MB。" else ""
+                        },
                         color = skin.text3,
                         fontSize = 11.5.sp,
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { open(info.url); vm.dismissUpdate() }) { Text("去下载") }
+                if (info.apkUrl.isEmpty()) {
+                    TextButton(onClick = { open(info.url); vm.dismissUpdate() }) { Text("去发布页") }
+                } else {
+                    TextButton(
+                        onClick = { vm.downloadAndInstallUpdate(info) },
+                        enabled = vm.updateProgress < 0,
+                    ) { Text(if (vm.updateProgress >= 0) "下载中 ${vm.updateProgress}%" else "下载并安装") }
+                }
             },
             dismissButton = {
                 TextButton(onClick = { vm.dismissUpdate() }) { Text("稍后再说") }
@@ -2020,9 +2131,10 @@ private fun PlaylistHero(
     val s = skin
     val context = LocalContext.current
     val bg = songs.firstOrNull()?.cover?.takeIf { it.isNotEmpty() } ?: pl?.cover.orEmpty()
+    // 头图铺满整宽也只要 1000px 那一桶，别下原图（见 Components.sizedCoverUrl）。
     val heroImageRequest = remember(context, bg) {
         ImageRequest.Builder(context)
-            .data(bg)
+            .data(sizedCoverUrl(bg, 360.dp))
             .crossfade(true)
             .build()
     }

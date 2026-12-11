@@ -182,6 +182,38 @@ class Prefs(context: Context) {
             com.netease.lite.api.Unblock.enabled = v
         }
 
+    /**
+     * 自建 GD-API 的换源密匙。空串 = 没填。
+     *
+     * 只存本机 SharedPreferences，不进仓库、不打进 APK —— 理由见
+     * [com.netease.lite.api.Unblock.apiKey]。写入时同步到那边，填完当场生效，
+     * 不用重启（与 [unblockVip] 同一个道理）。存的时候就 trim：从聊天记录或
+     * 备忘录里粘过来的密匙十有八九带个尾随换行，带上它请求头就是错的，
+     * 而 401 的报错里看不出多了一个看不见的字符。
+     */
+    var gdApiKey: String
+        get() = sp.getString(K_GD_API_KEY, "") ?: ""
+        set(v) {
+            val key = v.trim()
+            sp.edit { putString(K_GD_API_KEY, key) }
+            com.netease.lite.api.Unblock.apiKey = key
+        }
+
+    /**
+     * 自建 GD-API 的接口地址（用户填的原文，收拾成端点是
+     * [com.netease.lite.api.Unblock.normalizeBase] 的事）。空串 = 没填。
+     *
+     * 地址不写死在代码里，理由见 [com.netease.lite.api.Unblock.apiBase]。
+     * 存原文不存收拾后的：设置页回显的该是用户自己填的那串，改起来对得上。
+     */
+    var gdApiBase: String
+        get() = sp.getString(K_GD_API_BASE, "") ?: ""
+        set(v) {
+            val base = v.trim()
+            sp.edit { putString(K_GD_API_BASE, base) }
+            com.netease.lite.api.Unblock.apiBase = base
+        }
+
     /** 启动时打开的页面。空串 = 上次离开的那一页。 */
     var startPage: String
         get() = sp.getString(K_START_PAGE, "daily") ?: "daily"
@@ -327,6 +359,8 @@ class Prefs(context: Context) {
         private const val K_AUTO_CHECKIN = "auto_checkin"
         private const val K_AUTO_SKIP = "auto_skip"
         private const val K_UNBLOCK_VIP = "unblock_vip"
+                private const val K_GD_API_KEY = "gd_api_key"
+        private const val K_GD_API_BASE = "gd_api_base"
         private const val K_START_PAGE = "start_page"
         private const val K_CACHE_MAX = "cache_max"
         private const val K_DL_QUALITY = "dl_quality"

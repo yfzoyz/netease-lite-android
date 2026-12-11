@@ -218,6 +218,31 @@ fun BoxScope.AlbumDateBadge(publishTime: Long, modifier: Modifier = Modifier) {
  * 每张图各开一个 200ms 淡入动画 = 十几个并行的动画时钟 + 十几层离屏合成，
  * 在「列表刚替换完」那一下集中爆发，正是用户说的「加载到最后一下卡一下」。
  */
+/**
+ * 把网易 CDN 的封面地址改成「刚好够用」的尺寸（2026-12-12 性能）。
+ *
+ * 接口给的 `picUrl` 是**原图**（实测 1024×1024 起步，专辑封面还有更大的），
+ * 而列表里那张封面只显示 44dp。原来每一行都把原图整张下下来再解码缩小 ——
+ * 一屏十几行、滑动时行不断进场，网络、解码、内存三样一起顶格，正是列表
+ * 「滑起来一顿一顿」的主力。网易 CDN 本身支持 `?param=宽y高` 现场缩图
+ * （实测同一张图：原图 26.8KB/1024px，`200y200` 只要 3.9KB，像素数差 26 倍）。
+ *
+ * 档位按显示 dp 分桶而不是精确算像素：同一张封面在列表（44dp）、迷你条（42dp）、
+ * 队列（38dp）里落进同一桶，Coil 缓存只存一份；精确到像素反而会让每个尺寸
+ * 各下一份。桶宽留了约 3 倍密度余量（小米 14 是 460ppi），不会糊。
+ * 不是网易 CDN 的地址（本地文件、第三方）原样返回，别乱拼参数。
+ */
+internal fun sizedCoverUrl(url: String?, size: Dp): String? {
+    if (url.isNullOrEmpty() || "music.126.net" !in url || "param=" in url) return url
+    val px = when {
+        size <= 24.dp -> 100
+        size <= 56.dp -> 200
+        size <= 150.dp -> 500
+        else -> 1000
+    }
+    return url + (if ('?' in url) "&" else "?") + "param=" + px + "y" + px
+}
+
 @Composable
 fun Cover(
     url: String?,
@@ -227,9 +252,10 @@ fun Cover(
     crossfade: Boolean = true,
 ) {
     val context = LocalContext.current
-    val request = remember(context, url, crossfade) {
+    val sized = remember(url, size) { sizedCoverUrl(url, size) }
+    val request = remember(context, sized, crossfade) {
         ImageRequest.Builder(context)
-            .data(url)
+            .data(sized)
             .crossfade(crossfade)
             .build()
     }
@@ -295,7 +321,29 @@ fun AliasMarquee(
     color: Color,
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
+    /**
+     * 是否真滚动（2026-12-12 性能）。列表里只有正在播的那一行传 true。
+     *
+     * 原来每一行带别名的歌都挂着「离屏合成 + DstIn 遮罩 + 无限跑马灯」：
+     * 离屏合成是每行单独开一张画布画完再贴回来，跑马灯让帧时钟永远停不下来
+     * （120Hz 屏上就是每秒 120 次重绘）。一屏十几行同时这么干，8 Gen3 也滑
+     * 不顺 —— 这是列表卡顿的另一半。静态行改回省略号：别名读不全，但点开
+     * 播放页看得到；正在播的那行保留滚动，眼睛真正在看的那一行不打折。
+     */
+    animate: Boolean = false,
 ) {
+    if (!animate) {
+        Text(
+            text,
+            color = color,
+            fontSize = fontSize,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier,
+        )
+        return
+    }
     Text(
         text,
         color = color,
@@ -358,7 +406,12 @@ fun NameMarquee(
         softWrap = false,
         onTextLayout = { overflowing = it.hasVisualOverflow },
         modifier = modifier
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            // 离屏合成只在真的溢出（要画渐隐遮罩）时才开：昵称绝大多数放得下，
+            // 无条件开等于每一行用户都白付一张离屏画布（2026-12-12 性能）。
+            .graphicsLayer {
+                compositingStrategy =
+                    if (overflowing) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+            }
             .drawWithContent {
                 drawContent()
                 if (!overflowing) return@drawWithContent
@@ -536,6 +589,8 @@ fun SongRow(
                         color = s.text3,
                         fontSize = 11.5.sp,
                         modifier = Modifier.weight(1f),
+                        // 只有正在播的那一行滚动，理由见 AliasMarquee。
+                        animate = isPlaying,
                     )
                 }
                 if (local) {

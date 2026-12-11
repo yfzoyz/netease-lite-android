@@ -103,6 +103,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** 会员曲目换源（1.2.0）。见 [com.netease.lite.api.Unblock]。 */
     var unblockVip: Boolean by mutableStateOf(prefs.unblockVip)
         private set
+    /** 自建 GD-API 换源密匙（设置里填的那份）。见 [com.netease.lite.api.Unblock.apiKey]。 */
+    var gdApiKey: String by mutableStateOf(prefs.gdApiKey)
+        private set
+    /** 自建 GD-API 接口地址（设置里填的那份原文）。见 [com.netease.lite.api.Unblock.apiBase]。 */
+    var gdApiBase: String by mutableStateOf(prefs.gdApiBase)
+        private set
+    /** 「测试连接」的结论，留在设置页原地显示（Toast 两秒飘走，结论没看清就没了）。 */
+    var gdApiStatus: String? by mutableStateOf(null)
+        private set
     var startPage: String by mutableStateOf(prefs.startPage)
         private set
     var cacheMax: Int by mutableStateOf(prefs.cacheMax)
@@ -282,12 +291,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val current: String,
         val latest: String,
         val notes: String,
+        /** Release 页（兜底：资产里没有 APK 时才用浏览器打开它）。 */
         val url: String,
+        /** APK 直链（公开仓的 browser_download_url，不用任何凭据）。空 = 这版没挂包。 */
+        val apkUrl: String = "",
+        val apkSize: Long = 0,
     )
 
     var updateInfo: UpdateInfo? by mutableStateOf(null)
         private set
     var updateChecking: Boolean by mutableStateOf(false)
+        private set
+    /** 在线升级下载进度（0..100）；-1 = 没在下。留在对话框里显示。 */
+    var updateProgress: Int by mutableStateOf(-1)
         private set
 
     /** 当前安装包的 versionName（读 PackageManager，和关于页显示的同一个值）。 */
@@ -300,8 +316,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * 检查更新：从 GitHub 的 latest release 取版本号和更新说明。
      *
-     * 安卓端**不在应用内下载**（APK 安装、签名、存储权限都归系统管，应用内下 APK
-     * 反而更容易出问题）；对话框里的「去下载」只是用系统浏览器打开 Release 页。
+     * 仓库是公开的（2026-12-12 起复刻上游公开维护），Release 和 APK 都不用
+     * 凭据，所以升级可以全在应用内走完：查版本 → 下 APK 到缓存 → 拉系统
+     * 安装器（[downloadAndInstallUpdate]）。签名是 CI 里固定的一把钥匙，
+     * 覆盖安装不会被拦；安装本身仍归系统管，用户要在安装器里点那一下确认。
      */
     fun checkUpdate() {
         if (updateChecking) return
@@ -330,7 +348,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun fetchLatestRelease(): UpdateInfo = withContext(Dispatchers.IO) {
         val req = Request.Builder()
-            .url("https://api.github.com/repos/MaiMai0812/netease-lite-android/releases/latest")
+            .url("https://api.github.com/repos/yfzoyz/netease-lite-android/releases/latest")
             .header("User-Agent", Http.UA)
             .header("Accept", "application/vnd.github+json")
             .build()
@@ -340,9 +358,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val j = JSONObject(text)
             val latest = j.optString("tag_name").replaceFirst(Regex("^v"), "")
             val url = j.optString("html_url").ifEmpty {
-                "https://github.com/MaiMai0812/netease-lite-android/releases/latest"
+                "https://github.com/yfzoyz/netease-lite-android/releases/latest"
             }
-            UpdateInfo(current = "", latest = latest, notes = j.optString("body"), url = url)
+            // 资产里挑 APK。CI 每版只挂一个包；挑不到就留空，对话框退回浏览器。
+            var apkUrl = ""
+            var apkSize = 0L
+            val assets = j.optJSONArray("assets")
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val a = assets.optJSONObject(i) ?: continue
+                    if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
+                        apkUrl = a.optString("browser_download_url")
+                        apkSize = a.optLong("size")
+                        break
+                    }
+                }
+            }
+            UpdateInfo(
+                current = "", latest = latest, notes = j.optString("body"),
+                url = url, apkUrl = apkUrl, apkSize = apkSize,
+            )
         }
     }
 
@@ -363,6 +398,92 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** 正在加载的提示；null 表示不显示。 */
     var loading: String? by mutableStateOf(null)
         private set
+
+    /**
+     * 在线升级：把新版 APK 下到缓存，然后拉系统安装器。
+     *
+     * 几处保底：
+     *  - 先下到 `.part`，字节数和 Release 报的大小对上才改名 —— 下一半断了
+     *    绝不拿半个包去拉安装器（系统只会报一句「解析包失败」，无从下手）。
+     *  - 「安装未知应用」没授权时先送去系统设置那一页，回来再点一次即可，
+     *    包已经在缓存里、不会重下（同版本同大小直接复用）。
+     *  - GitHub 直链会 302 到 CDN，OkHttp 默认跟随，不用自己处理。
+     */
+    fun downloadAndInstallUpdate(info: UpdateInfo) {
+        if (updateProgress >= 0 || info.apkUrl.isEmpty()) return
+        val ctx = getApplication<Application>()
+        updateProgress = 0
+        viewModelScope.launch {
+            val file = runCatching {
+                withContext(Dispatchers.IO) {
+                    val dir = java.io.File(ctx.cacheDir, "updates").apply { mkdirs() }
+                    val target = java.io.File(dir, "netease-lite-${info.latest}.apk")
+                    if (target.exists() && info.apkSize > 0 && target.length() == info.apkSize) {
+                        return@withContext target
+                    }
+                    val part = java.io.File(dir, target.name + ".part")
+                    val req = Request.Builder().url(info.apkUrl)
+                        .header("User-Agent", Http.UA).build()
+                    Client.http.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) throw IllegalStateException("下载返回 HTTP ${resp.code}")
+                        val body = resp.body ?: throw IllegalStateException("下载响应为空")
+                        val total = if (info.apkSize > 0) info.apkSize else body.contentLength()
+                        body.byteStream().use { input ->
+                            java.io.FileOutputStream(part).use { out ->
+                                val buf = ByteArray(64 * 1024)
+                                var done = 0L
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n <= 0) break
+                                    out.write(buf, 0, n)
+                                    done += n
+                                    if (total > 0) {
+                                        updateProgress = (done * 100 / total).toInt().coerceIn(0, 100)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (info.apkSize > 0 && part.length() != info.apkSize) {
+                        val got = part.length()
+                        part.delete()
+                        throw IllegalStateException("下载不完整（$got / ${info.apkSize} 字节）")
+                    }
+                    target.delete()
+                    if (!part.renameTo(target)) throw IllegalStateException("安装包落盘失败")
+                    target
+                }
+            }
+            updateProgress = -1
+            val apk = file.getOrNull()
+            if (apk == null) {
+                notify("升级包下载失败：" + (file.exceptionOrNull()?.message ?: "网络错误"))
+                return@launch
+            }
+            if (!ctx.packageManager.canRequestPackageInstalls()) {
+                notify("包下好了。先允许本应用「安装未知应用」，回来再点一次下载安装")
+                runCatching {
+                    ctx.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            android.net.Uri.parse("package:" + ctx.packageName),
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+                return@launch
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                ctx, ctx.packageName + ".fileprovider", apk,
+            )
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { ctx.startActivity(intent) }
+                .onFailure { notify("拉不起系统安装器：" + (it.message ?: "未知错误")) }
+        }
+    }
 
     // ------------------------------------------------------------ 导航
     var route: Route by mutableStateOf(Route.Startup)
@@ -496,6 +617,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // 换源开关要在任何一次取流之前就位：`Unblock.enabled` 是进程级静态量，
         // 冷启动后默认 false，不能等用户进设置页点一下才生效（1.2.0）。
         com.netease.lite.api.Unblock.enabled = prefs.unblockVip
+        // 密匙同理：不先就位的话，冷启动后第一首会员曲会当「没填密匙」跳过自建源。
+        com.netease.lite.api.Unblock.apiKey = prefs.gdApiKey
+        com.netease.lite.api.Unblock.apiBase = prefs.gdApiBase
         recent.addAll(songsFromJsonArray(prefs.recent))
         // 本地索引是上次退出时留下的，启动就把它读进来（用户 m05071 第②点）：
         // 侧栏「已下载音乐」的角标不用等进过那一页才显示，进页面时 loadDownloads
@@ -819,6 +943,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun updateAutoSkip(v: Boolean) { autoSkip = v; prefs.autoSkip = v }
     // prefs.unblockVip 的 setter 会顺带把 Unblock.enabled 写掉，所以这里只写 prefs
     fun updateUnblockVip(v: Boolean) { unblockVip = v; prefs.unblockVip = v }
+
+    // prefs.gdApiKey 的 setter 会 trim 并顺带把 Unblock.apiKey 写掉，
+    // 所以状态要回读 prefs，界面上留下的才是真正存下的那份。
+    fun updateGdApiKey(v: String) { prefs.gdApiKey = v; gdApiKey = prefs.gdApiKey }
+    fun updateGdApiBase(v: String) { prefs.gdApiBase = v; gdApiBase = prefs.gdApiBase }
+
+    /** 设置页「测试连接」：结论留在按钮下方，不走一飘而过的 Toast。 */
+    fun testGdApiKey() {
+        gdApiStatus = "测试中…"
+        viewModelScope.launch {
+            gdApiStatus = com.netease.lite.api.Unblock.testApiKey()
+        }
+    }
     fun updateStartPage(v: String) { startPage = v; prefs.startPage = v }
     fun updateCacheMax(v: Int) { cacheMax = v; prefs.cacheMax = v }
     fun updateDownloadQuality(v: String) { downloadQuality = v; prefs.downloadQuality = v }

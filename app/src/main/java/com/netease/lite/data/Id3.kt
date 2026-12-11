@@ -370,8 +370,8 @@ object Id3 {
      * 判断这份文件是不是 FLAC。
      *
      * FLAC 用 Vorbis comment 而不是 ID3，硬塞一段 ID3 到 FLAC 前面会让一部分
-     * 解码器直接认不出来（它们只认 `fLaC` 魔数）。所以无损档不写标签 ——
-     * 宁可少几个字段，也不能把文件弄成打不开的。
+     * 解码器直接认不出来（它们只认 `fLaC` 魔数）。所以无损档下载前不贴 ID3，
+     * 标签改在收尾时由 [Flac] 重写文件头补上（2026-12-12）。
      */
     fun isFlac(fileName: String): Boolean = fileName.endsWith(".flac", ignoreCase = true)
 }

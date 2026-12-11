@@ -14,6 +14,10 @@
     <!-- 息屏继续播放。ExoPlayer 的 setWakeMode 需要它。 -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- 在线升级：下好新版 APK 后拉系统安装器。没这条，Android 8 起安装
+         意图会被系统直接吞掉；有它也还要用户在设置里允许「安装未知应用」。 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!--
       不申请 READ_MEDIA_AUDIO / READ_EXTERNAL_STORAGE：
       本地音乐扫描走 SAF（用户自己选文件夹），拿到的 content:// 树由系统授权，
@@ -77,6 +81,18 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
+        <!-- 在线升级的 APK 在缓存目录里，靠 FileProvider 把 content:// 交给
+             系统安装器（file:// 在 Android 7 起会抛 FileUriExposedException）。
+             只暴露 cache/updates 一个目录，见 res/xml/file_paths.xml。 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

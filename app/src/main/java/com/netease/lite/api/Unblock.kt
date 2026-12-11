@@ -45,9 +45,15 @@ import java.net.URL
  *
  * 现在的做法是**列表 + 逐条降级**，任何一条挂了自动换下一条：
  *
- *  ① gdstudio（原始 pyncmd 源）—— 按 songId 直接换，能给无损 FLAC，走 JSON。
- *    目前 521，保留在列表里是因为公益接口常会自己恢复；恢复后它仍是最好
- *    的那条（不需要搜歌名比对，天然避开放错歌）。
+ *  ① 自建 GD-API（2026-12-12 换上；地址不写死，设置里自己填）—— 原来这一位是
+ *    GD 的开发者 API `music-api.gdstudio.xyz`，2026-12-10 起整体 521，而且它
+ *    本来就有限流（50 次 / 5 分钟）。自建的这条是 Cloudflare Worker 代理 GD
+ *    **主站** API：参数与返回和开发者 API 完全一致（`types=url&source=netease
+ *    &id=&br=`，`br=999` 无损），没有限流，签名在 Worker 侧重算、失效有自动
+ *    巡检修复。代价是它带密匙鉴权：请求要带 `X-GD-Key` 头，没带/带错回 401。
+ *    密匙**不写进仓库、也不打进 APK**，在设置里填一次，见 [apiKey]。按 songId 直接换，不需要搜歌名
+ *    比对，天然避开放错歌；它排第一且拿到整首体积就提前收工，所以正常情况下
+ *    后面两条公益源根本不会被问到，只在它挂了/没填密匙时兜底。
  *  ②③ Meting 兼容接口（injiahow / qijieya）—— 也是按网易 songId 换，
  *    `type=url` 直接 302 到网易 CDN 的 mp3 直链。同样不需要搜歌名，
  *    不存在「匹配到翻唱」的风险。
@@ -66,7 +72,8 @@ import java.net.URL
  *
  * ## 诚实说明
  *
- * 这几条都是第三方公益接口，随时可能挂或改协议。所以整条链路是**尽力而为**：
+ * 后面两条是第三方公益接口，随时可能挂或改协议；自建那条的上游同样是别人的
+ * 站。所以整条链路是**尽力而为**：
  * 拿不到就原样返回网易的失败结果，绝不编一个 url 出来。打开开关不会让「本来
  * 能放的歌」变差，只会让「本来放不了的歌」多几次机会。
  */
@@ -76,16 +83,19 @@ object Unblock {
     private data class Source(
         /** 诊断与提示用的稳定标识，也是 [SongUrl.src] 之外的 `unblockSource`。 */
         val id: String,
-        /** 'json' = gdstudio；'meting' = Meting 兼容接口（302 / 200+JSON）。 */
+        /** 'json' = GD-API；'meting' = Meting 兼容接口（302 / 200+JSON）。 */
         val kind: String,
+        /** 要不要带自建 GD-API 的密匙头。只有自己那条源是 true。 */
+        val keyed: Boolean = false,
         val build: (id: Long, br: String) -> String,
     )
 
     private val SOURCES: List<Source> = listOf(
         Source(
-            id = "gdstudio",
+            id = "GD-API",
             kind = "json",
-        ) { id, br -> "https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id=$id&br=$br" },
+            keyed = true,
+        ) { id, br -> "${effectiveBase().orEmpty()}?types=url&source=netease&id=$id&br=$br" },
         Source(
             id = "injiahow",
             // Meting 的 302 后面是音频本体，绝不能跟随
@@ -100,7 +110,7 @@ object Unblock {
     /**
      * 每个音质档位依次尝试的换源码率，数字是接口自己的 `br` 单位（kbps）。
      *
-     * 只有 gdstudio 认这个参数；Meting 那两条不看 `br`，它们由服务端决定给什么
+     * 只有 GD-API 认这个参数（128/192/320/740/999，999 无损）；Meting 那两条不看 `br`，它们由服务端决定给什么
      * 码率，所以对它们来说这份列表只是「试几次」—— 实际第一次就会返回结果，
      * 拿到的容器与码率仍以 [probeSource] 实测为准。
      */
@@ -128,6 +138,98 @@ object Unblock {
      */
     @Volatile
     var enabled: Boolean = false
+
+    /**
+     * 自建 GD-API 的密匙（用户在「设置 → 播放」里填的那份）。空串 = 没填。
+     *
+     * 密匙不进仓库、不硬编码、也不打进 APK（打进去的拆包就能看到）：只在
+     * 「设置 → 播放 → 换源密匙」填一次，[Prefs] 落盘在本机。换密匙时在手机上
+     * 改一次就行，不用重新打包；包发给别人也不会把密匙一起发出去。
+     *
+     * 没填时自建源直接跳过（不发注定 401 的请求），退到后面两条公益源，
+     * 行为和换接口之前一样，不会更差。
+     */
+    @Volatile
+    var apiKey: String = ""
+
+    /** 实际生效的密匙。粘贴时常带首尾空格/换行，用之前先 trim。 */
+    private fun effectiveKey(): String = apiKey.trim()
+
+    /**
+     * 自建 GD-API 的地址（用户在「设置 → 播放」里填的原文）。空串 = 没填。
+     *
+     * 和密匙一个道理：**地址也不写死在代码里**（2026-12-12）。写死的域名换
+     * 一次就得重新打包，包发出去还等于把自家接口地址一起发出去；填在设置里，
+     * 换域名/换部署在手机上改一次就行。没填地址时自建源直接跳过，退公益源。
+     */
+    @Volatile
+    var apiBase: String = ""
+
+    /**
+     * 把用户填的地址收拾成能直接拼 `?types=…` 的端点；收拾不出来返回 null。
+     *
+     * 填法五花八门，都得认：只填域名（`gd.example.com`）、带协议、带尾斜杠、
+     * 连 `/api.php` 一起粘、甚至把浏览器里带查询串的整条地址粘过来。规则：
+     * 没协议补 https；查询串和锚点丢掉；路径以 `.php` 结尾就照用（自建部署
+     * 可能挂在子路径下），否则在路径后面补 `/api.php`。
+     */
+    fun normalizeBase(raw: String): String? {
+        var t = raw.trim()
+        if (t.isEmpty()) return null
+        if (!t.startsWith("http://", ignoreCase = true) &&
+            !t.startsWith("https://", ignoreCase = true)
+        ) {
+            t = "https://$t"
+        }
+        val u = try {
+            URL(t)
+        } catch (_: Throwable) {
+            return null
+        }
+        val host = u.host.orEmpty()
+        // 域名里没点、又不是 localhost，多半是把密匙之类的东西粘错栏了。
+        if (host.isEmpty() || ('.' !in host && host != "localhost")) return null
+        val port = if (u.port > 0) ":${u.port}" else ""
+        val path = u.path.orEmpty().trimEnd('/')
+        val endpoint = if (path.endsWith(".php", ignoreCase = true)) path else "$path/api.php"
+        return "${u.protocol.lowercase()}://$host$port$endpoint"
+    }
+
+    /** 当前生效的自建接口端点。没填/填得不像地址都是 null。 */
+    private fun effectiveBase(): String? = normalizeBase(apiBase)
+
+    /**
+     * 拿当前密匙探一次自建 GD-API，返回给人看的结论（设置页「测试连接」用）。
+     *
+     * 走 Worker 自己的 `types=health`（须带密匙）：一趟请求同时验三件事 ——
+     * 域名通不通、密匙对不对（错了 401）、上游签名还活着没有（`health` 字段）。
+     * 不拿某首歌的 `types=url` 来测：那首歌下架了会把「接口是好的」误报成坏的。
+     */
+    suspend fun testApiKey(): String = withContext(Dispatchers.IO) {
+        val base = effectiveBase()
+            ?: return@withContext if (apiBase.isBlank()) {
+                "还没填接口地址，先填上再测试"
+            } else {
+                "接口地址不像个地址，检查一下（填域名或完整网址都行）"
+            }
+        val key = effectiveKey()
+        if (key.isEmpty()) return@withContext "还没填密匙，先填上再测试"
+        val res = httpGet("$base?types=health", gdKey = key)
+            ?: return@withContext "连不上 ${URL(base).host}（网络或 TLS 失败）"
+        if (res.code == 401) return@withContext "密匙不对，接口回 401"
+        if (res.code != 200) return@withContext "接口返回 HTTP ${res.code}"
+        val health = try {
+            JSONObject(String(res.head, Charsets.UTF_8).trim()).optString("health")
+        } catch (_: Throwable) {
+            ""
+        }
+        when (health) {
+            "healthy" -> "连接正常，密匙有效，上游签名健康"
+            "invalid" -> "密匙有效，但上游签名失效了（等 Worker 自动巡检修复）"
+            "upstream_down" -> "密匙有效，但 GD 上游暂时连不上"
+            else -> "连接正常，密匙有效"
+        }
+    }
 
     /**
      * 最近一次换源失败的原因，给界面显示用（1.2.0）。
@@ -260,18 +362,33 @@ object Unblock {
      * 是全都试完之后的状态。
      */
     private fun querySource(source: Source, songId: Long, wantBr: String): Raw? {
+        // 没地址/没密匙就别发注定失败的请求：白等一趟往返，播放是等着的。
+        val key = if (source.keyed) effectiveKey() else ""
+        if (source.keyed && effectiveBase() == null) {
+            lastError = "${source.id} 没填接口地址（设置 → 播放 → 换源接口），已跳过"
+            return null
+        }
+        if (source.keyed && key.isEmpty()) {
+            lastError = "${source.id} 没填密匙（设置 → 播放 → 换源密匙），已跳过"
+            return null
+        }
         val url = source.build(songId, wantBr)
         // Meting 的 302 指向音频本体：跟随就等于把整首 mp3 拉下来
         val follow = source.kind != "meting"
-        val res = httpGet(url, follow = follow)
+        val res = httpGet(url, follow = follow, gdKey = key.ifEmpty { null })
         if (res == null) {
             lastError = "${source.id} 连不上（网络或 TLS 失败）"
             return null
         }
-        // gdstudio 用 521/502 表示「后端挂了」；Meting 那两条用 5xx 表示同类问题。
+        // 自建源 401 = 密匙不对（这句要说清，不然用户只看到「换源失败」无从下手），
+        // 5xx = Worker 或上游挂了；Meting 那两条用 5xx 表示同类问题。
         // 只要不是 2xx/3xx 就直接判这条源没戏，交给下一条。
         if (res.code !in 200..399) {
-            lastError = "${source.id} 返回 HTTP ${res.code}"
+            lastError = if (source.keyed && res.code == 401) {
+                "${source.id} 密匙不对（HTTP 401），去设置 → 播放 检查换源密匙"
+            } else {
+                "${source.id} 返回 HTTP ${res.code}"
+            }
             return null
         }
 
@@ -281,7 +398,7 @@ object Unblock {
             return null
         }
 
-        // gdstudio 会带 `br` / `size`；Meting 不带，先记 0，最后由 probeSource 实测兜底。
+        // GD-API 会带 `br` / `size`；Meting 不带，先记 0，最后由 probeSource 实测兜底。
         var br = 0
         var size = 0L
         val text = try {
@@ -415,9 +532,17 @@ object Unblock {
      * 发一次 GET。
      *
      * @param follow 是否跟随 3xx。Meting 的 302 后面是音频本体，**不能**跟随；
-     *   探测直链时同理。只有 gdstudio 的 JSON 接口需要跟（它偶尔跳到别的域名）。
+     *   探测直链时同理。只有 GD-API 的 JSON 接口需要跟。
+     * @param gdKey 自建 GD-API 的密匙。**只发给设置里填的那个域名本人**：每一跳都重新
+     *   核对域名，重定向到别处（或探测 CDN 直链）时绝不带上 —— 密匙走请求头
+     *   而不是 `?key=`，也是为了它不出现在 URL、日志和重定向链里。
      */
-    private fun httpGet(url: String, range: String? = null, follow: Boolean = true): HttpResult? {
+    private fun httpGet(
+        url: String,
+        range: String? = null,
+        follow: Boolean = true,
+        gdKey: String? = null,
+    ): HttpResult? {
         var conn: HttpURLConnection? = null
         return try {
             var current = url
@@ -433,7 +558,7 @@ object Unblock {
                     /**
                      * ⚠️ `identity` 必须**无条件**发，不能只在 Range 请求里发。
                      *
-                     * 换源走的是 Cloudflare（`music-api.gdstudio.xyz` 与两条 Meting
+                     * 换源走的是 Cloudflare（自建接口与两条 Meting
                      * 源都在它后面），它会看 `Accept-Encoding` 决定要不要压。不显式
                      * 声明时，Android 的 HttpURLConnection 会自己补一个 `gzip`，然后
                      * **不一定**帮我们解压 —— 实测（2026-11）拿回来的就是 205 字节的
@@ -446,6 +571,11 @@ object Unblock {
                      */
                     setRequestProperty("accept-encoding", "identity")
                     if (range != null) setRequestProperty("range", range)
+                    // 密匙只许发给设置里填的域名：重定向换了域名就自动摘掉。
+                    val gdHost = effectiveBase()?.let { runCatching { URL(it).host }.getOrNull() }
+                    if (!gdKey.isNullOrEmpty() && gdHost != null && URL(current).host == gdHost) {
+                        setRequestProperty("X-GD-Key", gdKey)
+                    }
                 }
                 val code = conn.responseCode
                 val loc = conn.getHeaderField("location") ?: ""

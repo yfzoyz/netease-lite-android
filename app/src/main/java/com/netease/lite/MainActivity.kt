@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         // padding 把可点区域让开。不调这个的话，Android 15 起系统默认强制
         // edge-to-edge，主题里的 transparent 状态栏会让顶栏被状态栏压住一半。
         enableEdgeToEdge()
+        requestHighRefreshRate()
         maybeAskNotification()
 
         setContent {
@@ -72,6 +73,39 @@ class MainActivity : ComponentActivity() {
                 }
                 AppShell(vm)
             }
+        }
+    }
+
+    /**
+     * 明确申请这块屏的最高刷新率（2026-12-12，小米 14 / HyperOS 1.0.45 实测卡顿）。
+     *
+     * 为什么要自己申请：小米的系统按应用管刷新率，不在它名单里的第三方应用
+     * 常被压在 60Hz —— 屏幕明明是 120Hz LTPO，滑动却只有 60 帧的手感，看起来
+     * 就是「这软件卡」，其实每一帧都画得完，只是系统不给帧。Compose 自己不会
+     * 去要高刷，得在窗口上把偏好说出来。
+     *
+     * 只在**同分辨率**的模式里挑刷新率最高的：有些机器的高刷模式是降分辨率换的，
+     * 为了 120Hz 把画面糊一圈不划算。LTPO 面板给了 120 也不等于常亮 120 ——
+     * 静止时硬件自己会降，这里给的只是上限偏好。
+     */
+    private fun requestHighRefreshRate() {
+        val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        } ?: return
+        val current = display.mode
+        val best = display.supportedModes
+            .filter {
+                it.physicalWidth == current.physicalWidth &&
+                    it.physicalHeight == current.physicalHeight
+            }
+            .maxByOrNull { it.refreshRate } ?: return
+        if (best.refreshRate <= 60.5f) return
+        window.attributes = window.attributes.apply {
+            preferredDisplayModeId = best.modeId
+            preferredRefreshRate = best.refreshRate
         }
     }
 
