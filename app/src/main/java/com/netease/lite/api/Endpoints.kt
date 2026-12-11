@@ -461,11 +461,15 @@ object Endpoints {
         // 以 threadId 为键的对象, 或者根本没这首歌。两种形态都认,
         // 字符串和数组两种传参各试一次, 哪次拿到 liked 就用哪次。
         val tid = "R_SO_4_$id"
+        // 2026-12-12 再修: 前三版都走 music.163.com, 回包没这首歌。
+        // Go 实现 (chaunsin) 调的是 interface.music.163.com, 改走它,
+        // 空体优先 (Go 就是空体调用), 再试字符串/数组两种传参。
         for (body in listOf(
+            JSONObject(),
             JSONObject().put("threadIds", "[\"$tid\"]"),
             JSONObject().put("threadIds", JSONArray().put(tid)),
         )) {
-            val j = Client.tryPost("/resource/commentInfo/list", body)
+            val j = Client.tryPostInterface("/resource/commentInfo/list", body)
             val (liked, comments) = parseSocial(j, tid)
             if (liked > 0 || comments > 0) return liked to
                 if (comments > 0) comments else comments("song", id, 1, 0).first.toLong()

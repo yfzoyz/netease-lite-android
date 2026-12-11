@@ -173,7 +173,10 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 「专辑图片放得太大了」：66% -> 54%）。Crop 居中裁，主体落在
                 // 屏幕中上部，渐变带也够长。
                 val coverH = LocalConfiguration.current.screenHeightDp.dp * 0.54f  // 2026-12-12 Tanaka: 封面太大了, 66% -> 54%
-                Box(Modifier.fillMaxWidth().height(coverH)) {
+                // 2026-12-12 Tanaka「图片放中间上下渐变」: 封面不再贴顶，
+                // 顶栏下方留 84dp 再开始放图（对照官方：图顶在顶栏下面、
+                // 图底在六成处），上沿也从底色溶进来，不再是硬切的图片顶边。
+                Box(Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH)) {
                     if (!song.cover.isNullOrEmpty()) {
                         AsyncImage(
                             model = remember(ctx, song.cover) {
@@ -197,8 +200,9 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 // 浅色封面底边和压暗过的底色亮度差大，短渐变
                                 // 会留一条明显的横带。从 38% 就开始溶、多停几站，
                                 // 亮度差摊到三百多 dp 上就看不见了。
-                                0f to Color.Black.copy(alpha = 0.30f),
-                                0.14f to Color.Transparent,
+                                0f to bg,
+                                0.12f to bg.copy(alpha = 0.55f),
+                                0.22f to Color.Transparent,
                                 0.30f to Color.Transparent,
                                 0.45f to bg.copy(alpha = 0.25f),
                                 0.60f to bg.copy(alpha = 0.50f),
@@ -673,8 +677,11 @@ private fun dominantColor(bmp: Bitmap): Color? {
     android.graphics.Color.RGBToHSV(
         (best[1] / n).toInt(), (best[2] / n).toInt(), (best[3] / n).toInt(), hsv,
     )
-    hsv[1] = (hsv[1] * 1.05f).coerceAtMost(0.65f)
-    hsv[2] = hsv[2].coerceIn(0.20f, 0.52f)
+    // 2026-12-12 Tanaka「颜色过度太差」: 之前取出来的底色又浅又灰
+    // （浅色封面明度钳到 0.52 就是一滩灰），和官方那种深暖底色差得远。
+    // 饱和度拉高、明度再压暗一档，底色跟封面同色系但够深，白字才稳。
+    hsv[1] = (hsv[1] * 1.15f).coerceAtMost(0.75f)
+    hsv[2] = (hsv[2] * 0.72f).coerceIn(0.16f, 0.40f)
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 

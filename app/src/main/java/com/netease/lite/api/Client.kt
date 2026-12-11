@@ -151,6 +151,24 @@ object Client {
     }
 
     /**
+     * weapi 加密 POST 到 interface.music.163.com（2026-12-12 红心数）：
+     * `commentInfo/list` 在 Go 实现里就是这个域名（interface.music.163.com），
+     * 我们之前走 music.163.com，三版传参都回空 data，很可能就是域名不对。
+     * 其余逻辑和 [post] 一样（weapi 加密 + csrf）。
+     */
+    suspend fun postInterface(path: String, data: JSONObject = JSONObject(), lenient: Boolean = false): JSONObject {
+        if (CookieJar.csrf.isEmpty() && CookieJar.isLoggedIn) ensureCsrf()
+        val clean = path.removePrefix("/weapi/").removePrefix("/")
+        val url = "${Http.APP_BASE}/weapi/$clean?csrf_token=<redacted>"
+        val form = FormBody.Builder()
+        for ((k, v) in Weapi.encode(data.toString())) form.add(k, v)
+        val text = send(
+            Request.Builder().url(url).headers(headersOf(baseHeaders())).post(form.build()).build(),
+        )
+        return parse(text, path, lenient)
+    }
+
+    /**
      * App 方言：明文 POST 到 interface.music.163.com。
      *
      * 它要求的 Cookie 不是浏览器那条，而是一串把 os / appver / deviceId / __csrf /
@@ -282,6 +300,15 @@ object Client {
     suspend fun tryPost(path: String, data: JSONObject = JSONObject(), lenient: Boolean = false): JSONObject =
         try {
             post(path, data, lenient)
+        } catch (e: TransportException) {
+            JSONObject().put("code", -1).put("message", e.message ?: "网络连接失败").put("__transport", true)
+        } catch (e: ApiException) {
+            JSONObject().put("code", e.code).put("message", e.message ?: "请求失败")
+        }
+
+    suspend fun tryPostInterface(path: String, data: JSONObject = JSONObject(), lenient: Boolean = false): JSONObject =
+        try {
+            postInterface(path, data, lenient)
         } catch (e: TransportException) {
             JSONObject().put("code", -1).put("message", e.message ?: "网络连接失败").put("__transport", true)
         } catch (e: ApiException) {
