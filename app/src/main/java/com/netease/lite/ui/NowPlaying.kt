@@ -999,6 +999,10 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
     // 拖起来是「一句一句」的步进，不是像素级连续。
     var scrub by remember { mutableStateOf(-1) }
     var dragAcc by remember { mutableStateOf(0f) }
+    // 拖动根因 (2026-12-12): 覆盖层 pointerInput 的键原来是 scrub,
+    // 每拖一行 scrub 一变手势检测器就重建, 拖一步就断, 横线出来了歌词不动。
+    // 键改 Unit, 里面读 rememberUpdatedState 的最新值, 手势全程不断。
+    val scrubRef = rememberUpdatedState(scrub)
     val density2 = LocalDensity.current
 
     // 最后一条时间戳不晚于当前进度的行就是正在唱的那句。
@@ -1255,27 +1259,31 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
         if (scrub >= 0 && scrub in lines.indices) {
             // 点一下取消拖动（不跳转）。
             Box(
-                Modifier.fillMaxSize().clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { scrub = -1 }.pointerInput(scrub) {
+                // pointerInput 在 clickable 外层: 拖先被手势拿走, 点才落到取消。
+                Modifier.fillMaxSize().pointerInput(Unit) {
                     detectDragGestures(
                         onDrag = { _, drag ->
+                            if (scrubRef.value < 0) return@detectDragGestures
                             dragAcc += drag.y
                             val step = with(density2) { 58.dp.toPx() }
                             val d = (dragAcc / step).toInt()
                             if (d != 0) {
                                 dragAcc -= d * step
-                                scrub = (scrub + d).coerceIn(0, lines.lastIndex)
+                                scrub = (scrubRef.value + d).coerceIn(0, lines.lastIndex)
                             }
                         },
                         onDragEnd = {
-                            vm.seekTo(lines[scrub].timeMs)
-                            scrub = -1
+                            if (scrubRef.value >= 0) {
+                                vm.seekTo(lines[scrubRef.value].timeMs)
+                                scrub = -1
+                            }
                         },
                         onDragCancel = { scrub = -1 },
                     )
-                },
+                }.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { scrub = -1 },
             )
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.5f)))

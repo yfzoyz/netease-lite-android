@@ -451,16 +451,33 @@ object Endpoints {
 
     /**
      * 一首歌的红心数 + 评论数（2026-12-12，播放页官方同款「17w+ / 999+」）。
-     * 接口 `weapi/resource/commentInfo/list`，threadId `R_SO_4_<id>`，
-     * 一次回 `data[0].likedCount / commentCount`。失败回 (0, 0)，界面不画数字。
+     * 接口 `weapi/resource/commentInfo/list` 空体调用，回 `data[]` 里
+     * 按 threadId `R_SO_4_<id>` 挑 `likedCount / commentCount`。
+     * 评论数另有评论列表接口兜底。失败回 (0, 0)，界面不画数字。
      */
     suspend fun songSocial(id: Long): Pair<Long, Long> {
-        val j = Client.tryPost(
-            "/resource/commentInfo/list",
-            JSONObject().put("threadIds", JSONArray().put("R_SO_4_$id")),
-        )
-        val d = j.optJSONArray("data")?.optJSONObject(0) ?: return 0L to 0L
-        return d.optLong("likedCount", 0) to d.optLong("commentCount", 0)
+        // 2026-12-12 修: 上一版传了 threadIds, 服务端回空 data。
+        // Go 实现 (chaunsin/netease-cloud-music) 里这接口就是空体调用
+        // ("目前不传值也没发现什么问题"), 回 data[] 里按 threadId 挑。
+        val j = Client.tryPost("/resource/commentInfo/list", JSONObject())
+        val arr = j.optJSONArray("data")
+        var liked = 0L
+        var comments = 0L
+        if (arr != null) {
+            for (k in 0 until arr.length()) {
+                val d = arr.optJSONObject(k) ?: continue
+                if (d.optString("threadId") == "R_SO_4_$id") {
+                    liked = d.optLong("likedCount", 0)
+                    comments = d.optLong("commentCount", 0)
+                    break
+                }
+            }
+        }
+        // 评论数兜底: 评论列表接口的 total 是已验证的 (CommentsPage 就用它)。
+        if (comments <= 0) {
+            comments = comments("song", id, 1, 0).first.toLong()
+        }
+        return liked to comments
     }
 
     /** 评论的第一页。`type` 取 song / playlist / album / dj / mv。 */
