@@ -164,15 +164,14 @@ fun NowPlayingPage(vm: AppViewModel) {
         //  - 歌词态：同一张图模糊压暗铺满全屏。模糊不用 Modifier.blur
         //    （API 31 以下直接失效，minSdk 是 26），而是让 Coil 只解 32px
         //    的小图再拉满屏 —— 放大本身就是模糊，还省内存。
-        AnimatedContent(
-            targetState = inLyrics,
-            transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(350)) },
-            label = "npWallpaper",
-        ) { lyrics ->
-            if (!lyrics) {
-                // 高度给到屏高 66%（2026-12-12 Tanaka：「图片太偏上了」）：
-                // 方形贴顶只占四成、下面空一大块纯色。加高后 Crop 居中裁，
-                // 主体落在屏幕中上部，渐变带也够长。
+        // 壁纸层直接切（2026-12-12 Tanaka：点图切歌词有道白影往下收）。
+        // 之前是 AnimatedContent 交叉淡化：封面淡出的半秒里露出底下亮底色，
+        // 歌词那层黑渐变又是从上往下压的，看起来就是一道白影往下收。
+        // 官方也是直接切，壁纸不淡化，只换内容。
+        if (!inLyrics) {
+                // 高度给到屏高 54%（2026-12-12 Tanaka：「图片太偏上了」后又
+                // 「专辑图片放得太大了」：66% -> 54%）。Crop 居中裁，主体落在
+                // 屏幕中上部，渐变带也够长。
                 val coverH = LocalConfiguration.current.screenHeightDp.dp * 0.54f  // 2026-12-12 Tanaka: 封面太大了, 66% -> 54%
                 Box(Modifier.fillMaxWidth().height(coverH)) {
                     if (!song.cover.isNullOrEmpty()) {
@@ -219,7 +218,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                         ),
                     ),
                 )
-            }
         }
 
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
