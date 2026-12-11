@@ -1,0 +1,24 @@
+<!-- 通知栏「心动模式」: 空心心 + 正中瘦星, 与界面 Icons.HeartMode 同路径。
+     描边图形按实心那套 0.34 缩会糊成一团, 这里 0.52, 线宽相应加粗。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFFFF">
+    <group
+        android:scaleX="0.52"
+        android:scaleY="0.52"
+        android:pivotX="12"
+        android:pivotY="12">
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="2.4"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000"
+            android:pathData="M12,20.6s-7.6,-4.8 -7.6,-10.3A4.35,4.35 0,0 1,12 7.3a4.35,4.35 0,0 1,7.6 3c0,5.5 -7.6,10.3 -7.6,10.3z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M12,8.7c0.22,2.25 0.66,3.22 2.6,3.75c-1.94,0.53 -2.38,1.5 -2.6,3.75c-0.22,-2.25 -0.66,-3.22 -2.6,-3.75c1.94,-0.53 2.38,-1.5 2.6,-3.75z" />
+    </group>
+</vector>

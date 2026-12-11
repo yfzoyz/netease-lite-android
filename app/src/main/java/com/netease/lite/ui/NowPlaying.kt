@@ -326,7 +326,7 @@ fun NowPlayingPage(vm: AppViewModel) {
             val repeatIcon = when (nmode) {
                 Playback.REPEAT_ONE -> Icons.RepeatOne
                 Playback.SHUFFLE -> Icons.Shuffle
-                Playback.HEART -> Icons.HeartFilled
+                Playback.HEART -> Icons.HeartMode
                 else -> Icons.RepeatOff
             }
             IconButton(

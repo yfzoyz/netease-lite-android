@@ -45,6 +45,39 @@ object Icons {
         return builder.build()
     }
 
+    /**
+     * 心动模式：空心心 + 正中一颗瘦四角星（2026-12-12 Tanaka 对着官方截图定的版）。
+     *
+     * 官方那颗是空心心带小星星，这里按本应用的画法重画：24 网格、单色 tint。
+     * 心是描边（1.9，比「喜欢」那颗 1.7 略粗，贴合旁边实心图标的重量）、
+     * 星是实心，所以是表里唯一一颗双路径图标。星心对准心的**视觉**重心
+     * 而不是几何中心 —— 心尖在下，按几何中心放看起来偏上（样板上验过一轮）。
+     * 和正下方「喜欢」的空心心靠这颗星 + 强调色区分。
+     */
+    val HeartMode: ImageVector = ImageVector.Builder(
+        name = "heartMode",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M12 20.6s-7.6-4.8-7.6-10.3A4.35 4.35 0 0112 7.3a4.35 4.35 0 017.6 3c0 5.5-7.6 10.3-7.6 10.3z",
+            ).toNodes(),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.9f,
+        )
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M12 8.7c.22 2.25.66 3.22 2.6 3.75-1.94.53-2.38 1.5-2.6 3.75-.22-2.25-.66-3.22-2.6-3.75 1.94-.53 2.38-1.5 2.6-3.75z",
+            ).toNodes(),
+            fill = SolidColor(Color.Black),
+            stroke = null,
+        )
+    }.build()
+
     val Play = icon("play", "M7 4l13 8-13 8z")
     val Add = icon("add", "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z")
 

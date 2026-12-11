@@ -121,7 +121,7 @@ class FixedNotificationProvider(context: Context) : DefaultMediaNotificationProv
                 when (mode) {
                     Playback.SHUFFLE -> R.drawable.ic_notif_shuffle
                     Playback.REPEAT_ONE -> R.drawable.ic_notif_repeat_one
-                    Playback.HEART -> R.drawable.ic_notif_heart_filled
+                    Playback.HEART -> R.drawable.ic_notif_heart_mode
                     else -> R.drawable.ic_notif_repeat_off
                 },
             )

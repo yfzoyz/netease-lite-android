@@ -334,7 +334,48 @@ fun AppShell(vm: AppViewModel) {
         )
     }
 
+    ModeHint(vm)
     Dialogs(vm)
+}
+
+/**
+ * 切播放模式的顶部胶囊（2026-12-12 Tanaka 拿官方截图要的形态）。
+ *
+ * 官方是屏幕顶部正中一颗白胶囊、黑字写模式名（顺序播放 / 单曲循环 /
+ * 随机播放 / 心动模式），停一会儿自己飘走。不走系统 Toast：Toast 在底部、
+ * 还带应用图标，和「模式切了」这种轻确认不搭；也不跟皮肤变色 ——
+ * 白底黑字在五款皮肤和封面大图上都认得出来，这正是官方这么做的原因。
+ * 从顶部滑下来 + 淡入，到点原路回去；连点时新提示直接顶掉旧的并重新计时
+ * （key 带时间戳，见 [AppViewModel.modeHint]）。
+ */
+@Composable
+private fun ModeHint(vm: AppViewModel) {
+    val hint = vm.modeHint
+    LaunchedEffect(hint) {
+        if (hint != null) {
+            delay(1400)
+            vm.clearModeHint(hint.second)
+        }
+    }
+    AnimatedVisibility(
+        visible = hint != null,
+        enter = slideInVertically(tween(220)) { -it } + fadeIn(tween(220)),
+        exit = slideOutVertically(tween(200)) { -it } + fadeOut(tween(200)),
+    ) {
+        Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 10.dp)) {
+            Text(
+                hint?.first ?: "",
+                color = Color(0xFF1A1A1A),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White)
+                    .padding(horizontal = 22.dp, vertical = 10.dp),
+            )
+        }
+    }
 }
 
 /**

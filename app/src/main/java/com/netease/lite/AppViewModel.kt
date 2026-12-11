@@ -272,6 +272,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     var toast: String? by mutableStateOf(null)
         private set
+
+    /**
+     * 顶部胶囊提示（切播放模式时那颗，照官方：屏幕顶部正中一颗白胶囊写模式名）。
+     *
+     * 带时间戳是因为连点四下轮一圈会回到同一个名字，光比文本的话
+     * 第二次「顺序播放」和第一次没区别，界面不会重新计时。
+     */
+    var modeHint: Pair<String, Long>? by mutableStateOf(null)
+        private set
+
+    private fun showModeHint(text: String) {
+        modeHint = text to System.currentTimeMillis()
+    }
+
+    fun clearModeHint(stamp: Long) {
+        if (modeHint?.second == stamp) modeHint = null
+    }
     var error: String? by mutableStateOf(null)
         private set
 
@@ -1243,6 +1260,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> {
                 player.cycleRepeat()
                 syncSessionUi()
+                showModeHint(Playback.repeatLabel(player.repeatMode))
             }
         }
     }
@@ -1271,7 +1289,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!loggedIn) { toast = "心动模式需要登录"; return }
         if (heartBusy) return
         heartBusy = true
-        toast = "正在开启心动模式…"
+        showModeHint("正在开启心动模式…")
         viewModelScope.launch {
             try {
                 val pid = likedPlaylistId()
@@ -1296,7 +1314,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 player.swapQueueKeepingCurrent(listOf(cur) + fresh, 0, pid, "心动模式")
                 player.setRepeat(Playback.HEART)
                 syncSessionUi()
-                toast = "心动模式已开启"
+                showModeHint("心动模式")
             } finally {
                 heartBusy = false
             }
@@ -1318,6 +1336,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         player.setRepeat(next)
         syncSessionUi()
+        showModeHint(Playback.repeatLabel(next))
     }
 
     /**
