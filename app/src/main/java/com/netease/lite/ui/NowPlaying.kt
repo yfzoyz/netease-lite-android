@@ -912,8 +912,7 @@ private fun CopySheet(
  * 一眼读懂的信息层级，靠居中的位置表达，而不是靠字号（字号一变，长句就会折行）。
  * 点某一行跳到那句：这是歌词界面最常被用到的交互，不做的话歌词就只是装饰。
  */
-@Composable
-/** 播放页红心/评论的数字（2026-12-12，官方口径）：一万以上「17w+」，评论过千「999+」。 */
+ /** 播放页红心/评论的数字（2026-12-12，官方口径）：一万以上「17w+」，评论过千「999+」。 */
 private fun socialCount(n: Long): String = when {
     n >= 10_000 -> "${n / 10_000}w+"
     n > 999 -> "999+"
@@ -943,6 +942,7 @@ private fun SocialIcon(
     }
 }
 
+@Composable
 private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTrans: Boolean = true, onBlankTap: () -> Unit = {}) {
     val s = skin
     val lines = vm.lyrics.lines
