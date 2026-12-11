@@ -431,12 +431,20 @@ fun NowPlayingPage(vm: AppViewModel) {
                 Spacer(Modifier.weight(1f))
                 // 红心 + 评论带数字（2026-12-12，官方同款：数字贴图标右上角，
                 // 一万以上「17w+」，评论过千只显示「999+」）。
+                // 椭圆底（2026-12-12 Tanaka：官方在图标图层上加椭圆底，
+                // 底色从封面取）：底色往白拉三成，图标+数字都坐在上面。
+                val pill = Color(
+                    bg.red * 0.7f + 0.3f,
+                    bg.green * 0.7f + 0.3f,
+                    bg.blue * 0.7f + 0.3f,
+                )
                 SocialIcon(
                     if (liked) Icons.HeartFilled else Icons.HeartOutline,
                     if (liked) Color(0xFFEC4141) else Color.White,
                     socialCount(vm.songLikedCount),
                     { vm.toggleLike(song) },
                     "喜欢",
+                    pill,
                 )
                 Spacer(Modifier.width(10.dp))
                 SocialIcon(
@@ -445,6 +453,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     socialCount(vm.songCommentCount),
                     { vm.go(Route.Comments("song", song.id, song.name)) },
                     "评论",
+                    pill,
                 )
             }
 
@@ -1008,21 +1017,32 @@ private fun SocialIcon(
     count: String,
     onClick: () -> Unit,
     contentDescription: String,
+    pill: Color? = null,
 ) {
     // 2026-12-12 Tanaka: 数字叠在右上角会压住图标 (999+ 太宽)。
     // 改成官方摆法: 图标在左、数字并排在右、垂直居中, 不叠。
+    // 有数字时外面套椭圆底（底色从封面取，见调用处 pill），
+    // 数字颜色跟图标走：喜欢了是红，没喜欢是白。
     Row(
         Modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
-        ) { onClick() }.padding(horizontal = 4.dp),
+        ) { onClick() }.then(
+            if (count.isNotEmpty() && pill != null) {
+                Modifier
+                    .background(pill, RoundedCornerShape(50))
+                    .padding(horizontal = 8.dp, vertical = 5.dp)
+            } else {
+                Modifier.padding(horizontal = 4.dp)
+            },
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
         if (count.isNotEmpty()) {
             Text(
                 count,
-                color = Color.White.copy(alpha = 0.9f),
+                color = tint,
                 fontSize = 11.sp,
                 modifier = Modifier.padding(start = 3.dp),
             )
