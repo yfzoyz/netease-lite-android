@@ -637,7 +637,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 noteDownloadTime(t.songId)
                 localCount = local.count
             }
-            viewModelScope.launch { loadDownloads() }
+            // 必须 quiet（2026-12-12 真机实测「下载完成那一瞬间闪一下屏」）：
+            // 新下的歌不在详情缓存里，loadDownloads 会走慢路径去服务端取详情，
+            // 非 quiet 时它置全局 pageLoading —— 用户正在看的那一页（不管哪页）
+            // 整页被换成骨架屏，几百毫秒后数据回来再换回来，就是那一下闪。
+            // 和下面本地回退那条（m00932 第②点）是同一个坑，这条当时漏了。
+            viewModelScope.launch { loadDownloads(quiet = true) }
         }
         viewModelScope.launch {
             downloader.tasks.collect { downloads = it }
@@ -2222,7 +2227,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             "扫了 ${r.scanned} 个文件，匹配上 ${r.matched} 首"
         }
-        loadDownloads()
+        // 同样 quiet：扫描本身特意不套 page() 就是怕骨架屏盖住进度，扫完
+        // 这一下刷新再把整页换成骨架屏，等于白躲（2026-12-12 顺手一起修）。
+        loadDownloads(quiet = true)
     }
 
     /**
