@@ -205,7 +205,15 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 歌词态只用取出来的底色、不放图（2026-12-12 Tanaka 定）：
                 // 模糊壁纸再暗也有明暗块，长歌词读着累。纯色再压一档黑，
                 // 和封面态同色系，切过去不跳。
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.62f),
+                            0.45f to Color.Black.copy(alpha = 0.38f),
+                            1f to Color.Black.copy(alpha = 0.22f),
+                        ),
+                    ),
+                )
             }
         }
 
@@ -1036,7 +1044,16 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) { onBlankTap() },
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
+            // 首尾各留半个面板高（2026-12-12 Tanaka：「歌词起始是在中间的」）：
+            // 改版前歌词区只有一百多 dp，半高留白会吃光可见区，所以当时钳在顶部；
+            // 现在歌词态整屏都是歌词，半高留白正好让第一句和最后一句都能停在正中，
+            // 和官方一样。减 20dp 是让行中心而不是行顶落在中线上。
+            contentPadding = PaddingValues(
+                start = 28.dp,
+                end = 28.dp,
+                top = (maxHeight / 2 - 20.dp).coerceAtLeast(12.dp),
+                bottom = (maxHeight / 2 - 20.dp).coerceAtLeast(12.dp),
+            ),
         ) {
             items(lines.size) { i ->
                 val line: LyricLine = lines[i]
@@ -1076,7 +1093,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
                     // `.lyric-line.active { font-weight: 700 }` 一致，层级靠字号
                     // 和颜色拉，不靠字重硬顶。
                     val fs by animateFloatAsState(
-                        targetValue = if (on) 21f else 15.5f,
+                        targetValue = if (on) 18f else 14.5f,
                         animationSpec = tween(420, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
                         label = "lyricFontSize",
                     )
@@ -1105,7 +1122,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
                     if (trans.isNotEmpty()) {
                         Spacer(Modifier.height(2.dp))
                         val tfs by animateFloatAsState(
-                            targetValue = if (on) 21f * 0.78f else 15.5f * 0.78f,
+                            targetValue = if (on) 18f * 0.80f else 14.5f * 0.80f,
                             animationSpec = tween(420, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
                             label = "lyricTransFontSize",
                         )
