@@ -30,6 +30,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -371,9 +372,14 @@ fun NowPlayingPage(vm: AppViewModel) {
                         Modifier.size(34.dp)
                             .clip(RoundedCornerShape(50))
                             .background(if (showTrans) Color.White else Color.Transparent)
+                            // 描边不能用 skinBorder：它跟皮肤走，在壁纸上颜色不对。
                             .then(
                                 if (!showTrans) {
-                                    Modifier.skinBorder(50.dp)
+                                    Modifier.border(
+                                        1.dp,
+                                        Color.White.copy(alpha = 0.8f),
+                                        RoundedCornerShape(50),
+                                    )
                                 } else {
                                     Modifier
                                 },
