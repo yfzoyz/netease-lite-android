@@ -190,16 +190,20 @@ fun NowPlayingPage(vm: AppViewModel) {
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(
-                                // 长渐变（2026-12-12：「有些图片渐变不了」）：
+                                // 长渐变（2026-12-12：「有些图片渐变不了」「优化图片渐变」）：
+                                // 2026-12-12 再磨：之前 38% 才开始溶、每站步子大，
+                                // 亮封面底边会留一条横线。30% 起溶、站多步子小，
+                                // 亮度差摊到整段上才看不见。
                                 // 浅色封面底边和压暗过的底色亮度差大，短渐变
                                 // 会留一条明显的横带。从 38% 就开始溶、多停几站，
                                 // 亮度差摊到三百多 dp 上就看不见了。
                                 0f to Color.Black.copy(alpha = 0.30f),
                                 0.14f to Color.Transparent,
-                                0.38f to Color.Transparent,
-                                0.58f to bg.copy(alpha = 0.38f),
-                                0.76f to bg.copy(alpha = 0.72f),
-                                0.90f to bg.copy(alpha = 0.92f),
+                                0.30f to Color.Transparent,
+                                0.45f to bg.copy(alpha = 0.25f),
+                                0.60f to bg.copy(alpha = 0.50f),
+                                0.75f to bg.copy(alpha = 0.75f),
+                                0.88f to bg.copy(alpha = 0.92f),
                                 1f to bg,
                             ),
                         ),
@@ -995,14 +999,22 @@ private fun SocialIcon(
     onClick: () -> Unit,
     contentDescription: String,
 ) {
-    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-        IconButton(icon, tint, onClick, size = 22.dp, contentDescription = contentDescription)
+    // 2026-12-12 Tanaka: 数字叠在右上角会压住图标 (999+ 太宽)。
+    // 改成官方摆法: 图标在左、数字并排在右、垂直居中, 不叠。
+    Row(
+        Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+        ) { onClick() }.padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
         if (count.isNotEmpty()) {
             Text(
                 count,
                 color = Color.White.copy(alpha = 0.9f),
-                fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = 2.dp),
+                fontSize = 11.sp,
+                modifier = Modifier.padding(start = 3.dp),
             )
         }
     }

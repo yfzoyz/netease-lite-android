@@ -456,34 +456,46 @@ object Endpoints {
      * 评论数另有评论列表接口兜底。失败回 (0, 0)，界面不画数字。
      */
     suspend fun songSocial(id: Long): Pair<Long, Long> {
-        // 2026-12-12 修: 空体调用回的 data[] 里没有这首歌, 红心一直是 0。
-        // 再试字符串形式: 本仓 `/v3/song/detail` 的 `c` 参数就是字符串数组,
-        // 这接口的 threadIds 很可能也要 `JSON.stringify` 过的字符串。
-        val j = Client.tryPost(
-            "/resource/commentInfo/list",
-            JSONObject().put("threadIds", "[\"R_SO_4_$id\"]"),
-        )
+        // 2026-12-12 修 (红心一直是 0, 评论靠兜底才有数):
+        // 前两版只认 data 数组 + 按 threadId 挑, 但回包 data 也可能是
+        // 以 threadId 为键的对象, 或者根本没这首歌。两种形态都认,
+        // 字符串和数组两种传参各试一次, 哪次拿到 liked 就用哪次。
+        val tid = "R_SO_4_$id"
+        for (body in listOf(
+            JSONObject().put("threadIds", "[\"$tid\"]"),
+            JSONObject().put("threadIds", JSONArray().put(tid)),
+        )) {
+            val j = Client.tryPost("/resource/commentInfo/list", body)
+            val (liked, comments) = parseSocial(j, tid)
+            if (liked > 0 || comments > 0) return liked to
+                if (comments > 0) comments else comments("song", id, 1, 0).first.toLong()
+        }
+        // 评论数兜底: 评论列表接口的 total 是已验证的 (CommentsPage 就用它)。
+        return 0L to comments("song", id, 1, 0).first.toLong()
+    }
+
+    private fun parseSocial(j: JSONObject, tid: String): Pair<Long, Long> {
         val arr = j.optJSONArray("data")
-        var liked = 0L
-        var comments = 0L
         if (arr != null) {
             for (k in 0 until arr.length()) {
                 val d = arr.optJSONObject(k) ?: continue
-                // 有 threadId 就按它挑; 只有一条时直接认 (服务端可能只回本歌)。
                 if (d.optString("threadId").isEmpty() && arr.length() == 1 ||
-                    d.optString("threadId") == "R_SO_4_$id"
-                ) {
-                    liked = d.optLong("likedCount", 0)
-                    comments = d.optLong("commentCount", 0)
-                    break
-                }
+                    d.optString("threadId") == tid
+                ) return d.optLong("likedCount", 0) to d.optLong("commentCount", 0)
+            }
+            return 0L to 0L
+        }
+        val obj = j.optJSONObject("data") ?: return 0L to 0L
+        val d = obj.optJSONObject(tid)
+        if (d != null) return d.optLong("likedCount", 0) to d.optLong("commentCount", 0)
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val v = obj.optJSONObject(keys.next()) ?: continue
+            if (v.optString("threadId") == tid) {
+                return v.optLong("likedCount", 0) to v.optLong("commentCount", 0)
             }
         }
-        // 评论数兜底: 评论列表接口的 total 是已验证的 (CommentsPage 就用它)。
-        if (comments <= 0) {
-            comments = comments("song", id, 1, 0).first.toLong()
-        }
-        return liked to comments
+        return 0L to 0L
     }
 
     /** 评论的第一页。`type` 取 song / playlist / album / dj / mv。 */
