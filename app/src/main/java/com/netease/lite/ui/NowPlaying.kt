@@ -504,7 +504,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         Text(
                             (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality) + "音质",
                             color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,  // 和两边播放时间同字号（2026-12-12 Tanaka）。
                         )
                         Icon(
                             Icons.ChevronDown,
