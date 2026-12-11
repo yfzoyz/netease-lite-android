@@ -357,14 +357,37 @@ fun NowPlayingPage(vm: AppViewModel) {
                             }
                         }
                     }
-                    IconButton(
-                        if (liked) Icons.HeartFilled else Icons.HeartOutline,
-                        if (liked) Color(0xFFEC4141) else Color.White,
-                        { vm.toggleLike(song) },
-                        size = 26.dp,
-                    )
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(10.dp))
+            }
+
+            // 进度条上方一行（2026-12-12 Tanaka 定，官方摆法）：下载在左，
+            // 红心 + 评论在右。两态都在 —— 歌词态没有歌名区，红心不能跟着消失。
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    Icons.Download,
+                    Color.White.copy(alpha = if (vm.local.has(song.id)) 0.45f else 0.85f),
+                    { vm.download(song, force = vm.local.has(song.id)) },
+                    size = 22.dp,
+                    contentDescription = if (vm.local.has(song.id)) "重新下载" else "下载",
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(
+                    if (liked) Icons.HeartFilled else Icons.HeartOutline,
+                    if (liked) Color(0xFFEC4141) else Color.White,
+                    { vm.toggleLike(song) },
+                    size = 24.dp,
+                )
+                Spacer(Modifier.width(10.dp))
+                IconButton(
+                    Icons.Comment,
+                    Color.White.copy(alpha = 0.9f),
+                    { vm.go(Route.Comments("song", song.id, song.name)) },
+                    size = 22.dp,
+                )
             }
 
             // -------------------------------------------------- 进度条
@@ -426,9 +449,39 @@ fun NowPlayingPage(vm: AppViewModel) {
                             .background(Color.White),
                     )
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(fmtDuration(shownPos), color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
-                    Text(fmtDuration(duration), color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                // 时间行正中放音质（播放键正上方，官方「极高音质」那个位置），可点切换。
+                Box(Modifier.fillMaxWidth()) {
+                    Text(
+                        fmtDuration(shownPos),
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    )
+                    Row(
+                        Modifier.align(Alignment.Center)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable { qualityOpen = true }
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality) + "音质",
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 11.5.sp,
+                        )
+                        Icon(
+                            Icons.ChevronDown,
+                            null,
+                            tint = Color.White.copy(alpha = 0.55f),
+                            modifier = Modifier.size(12.dp),
+                        )
+                    }
+                    Text(
+                        fmtDuration(duration),
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
                 }
             }
 
@@ -480,51 +533,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
-
-            // -------------------------------------------------- 底栏
-            // 下载（原来藏在 ⋯ 里，改版时提出来）/ 音质 / 评论。
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    Icons.Download,
-                    Color.White.copy(alpha = if (vm.local.has(song.id)) 0.45f else 0.85f),
-                    { vm.download(song, force = vm.local.has(song.id)) },
-                    size = 22.dp,
-                    contentDescription = if (vm.local.has(song.id)) "重新下载" else "下载",
-                )
-                Spacer(Modifier.weight(1f))
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable { qualityOpen = true }
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "音质：" + (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality),
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 13.sp,
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        Icons.ChevronDown,
-                        null,
-                        tint = Color.White.copy(alpha = 0.6f),
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(
-                    Icons.Comment,
-                    Color.White.copy(alpha = 0.85f),
-                    { vm.go(Route.Comments("song", song.id, song.name)) },
-                    size = 22.dp,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
         }
     }
 
