@@ -407,18 +407,22 @@ fun NowPlayingPage(vm: AppViewModel) {
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(
+                // 红心 + 评论带数字（2026-12-12，官方同款：数字贴图标右上角，
+                // 一万以上「17w+」，评论过千只显示「999+」）。
+                SocialIcon(
                     if (liked) Icons.HeartFilled else Icons.HeartOutline,
                     if (liked) Color(0xFFEC4141) else Color.White,
+                    socialCount(vm.songLikedCount),
                     { vm.toggleLike(song) },
-                    size = 22.dp,
+                    "喜欢",
                 )
                 Spacer(Modifier.width(10.dp))
-                IconButton(
+                SocialIcon(
                     Icons.Comment,
                     Color.White.copy(alpha = 0.9f),
+                    socialCount(vm.songCommentCount),
                     { vm.go(Route.Comments("song", song.id, song.name)) },
-                    size = 22.dp,
+                    "评论",
                 )
             }
 
@@ -908,6 +912,36 @@ private fun CopySheet(
  * 点某一行跳到那句：这是歌词界面最常被用到的交互，不做的话歌词就只是装饰。
  */
 @Composable
+/** 播放页红心/评论的数字（2026-12-12，官方口径）：一万以上「17w+」，评论过千「999+」。 */
+private fun socialCount(n: Long): String = when {
+    n >= 10_000 -> "${n / 10_000}w+"
+    n > 999 -> "999+"
+    n > 0 -> n.toString()
+    else -> ""
+}
+
+/** 图标 + 右上角小数字（2026-12-12，官方同款）。没数字时就是原来那个裸图标。 */
+@Composable
+private fun SocialIcon(
+    icon: ImageVector,
+    tint: Color,
+    count: String,
+    onClick: () -> Unit,
+    contentDescription: String,
+) {
+    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+        IconButton(icon, tint, onClick, size = 22.dp, contentDescription = contentDescription)
+        if (count.isNotEmpty()) {
+            Text(
+                count,
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 10.sp,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = 2.dp),
+            )
+        }
+    }
+}
+
 private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTrans: Boolean = true, onBlankTap: () -> Unit = {}) {
     val s = skin
     val lines = vm.lyrics.lines

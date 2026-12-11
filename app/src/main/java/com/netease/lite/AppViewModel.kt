@@ -1110,6 +1110,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // 通知栏/锁屏的封面靠 MediaMetadata，播起来之后补一次元数据，
             // 这样切歌瞬间通知不会还是上一首的封面。
             viewModelScope.launch { loadLyrics(song.id) }
+            viewModelScope.launch { loadSongSocial(song.id) }
             syncSessionUi()
             maybeRefillHeart()
         }
@@ -1399,6 +1400,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val want = !now
         // 乐观更新：红心要立刻响应，失败再回滚。桌面版第①点是同一套做法。
         likedIds[song.id] = want
+        // 播放页的红心数跟着变（2026-12-12）：点红心 +1，取消 -1。
+        if (player.currentSong?.id == song.id) {
+            songLikedCount = (songLikedCount + if (want) 1 else -1).coerceAtLeast(0)
+        }
         syncSessionUi()
         viewModelScope.launch {
             try {
@@ -2184,6 +2189,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** 评论页的数据。热评与最新分开存，界面按「热评在前」的顺序拼。 */
     val commentsHot = mutableStateListOf<Comment>()
     val commentsNew = mutableStateListOf<Comment>()
+    /** 当前歌的红心数 / 评论数（2026-12-12，播放页官方同款数字）。 */
+    var songLikedCount: Long by mutableStateOf(0)
+        private set
+    var songCommentCount: Long by mutableStateOf(0)
+        private set
+
     var commentsTotal: Int by mutableStateOf(0)
         private set
     var commentThread: String by mutableStateOf("")
@@ -2195,6 +2206,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 不给全文缓存：评论是「点进去看一眼」的内容，几十条正文比一屏歌重得多，
      * 缓存它反而拖慢每次返回。切页时清空重拉即可。
      */
+    fun loadSongSocial(id: Long) {
+        songLikedCount = 0
+        songCommentCount = 0
+        viewModelScope.launch {
+            val (liked, comments) = Endpoints.songSocial(id)
+            if (player.currentSong?.id == id) {
+                songLikedCount = liked
+                songCommentCount = comments
+            }
+        }
+    }
+
     fun loadComments(type: String, id: Long) = viewModelScope.launch {
         // 点赞要 threadId，接口里它是「类型前缀 + 资源 id」，与评论列表同一个来源。
         commentThread = threadPrefix(type) + id

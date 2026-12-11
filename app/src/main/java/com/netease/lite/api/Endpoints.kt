@@ -449,6 +449,20 @@ object Endpoints {
         else -> "R_SO_4_"
     }
 
+    /**
+     * 一首歌的红心数 + 评论数（2026-12-12，播放页官方同款「17w+ / 999+」）。
+     * 接口 `weapi/resource/commentInfo/list`，threadId `R_SO_4_<id>`，
+     * 一次回 `data[0].likedCount / commentCount`。失败回 (0, 0)，界面不画数字。
+     */
+    suspend fun songSocial(id: Long): Pair<Long, Long> {
+        val j = Client.tryPost(
+            "/resource/commentInfo/list",
+            JSONObject().put("threadIds", JSONArray().put("R_SO_4_$id")),
+        )
+        val d = j.optJSONArray("data")?.optJSONObject(0) ?: return 0L to 0L
+        return d.optLong("likedCount", 0) to d.optLong("commentCount", 0)
+    }
+
     /** 评论的第一页。`type` 取 song / playlist / album / dj / mv。 */
     suspend fun comments(type: String, id: Long, limit: Int = 20, offset: Int = 0): Triple<Int, List<Comment>, List<Comment>> {
         val j = Client.tryGet(
