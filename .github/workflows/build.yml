@@ -80,7 +80,9 @@ jobs:
         id: apk
         run: |
           VERSION=$(python3 -c "import json;print(json.load(open('app/build/outputs/apk/release/output-metadata.json'))['elements'][0]['versionName'])")
-          NAME="netease-lite-${VERSION}-$(git rev-parse --short HEAD).apk"
+          # 名字必须可推导（不带 commit 哈希）：应用内检查更新走 Atom 源
+          # 躲 API 限流，Atom 里没有资产清单，直链靠版本拼出来。
+          NAME="netease-lite-${VERSION}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

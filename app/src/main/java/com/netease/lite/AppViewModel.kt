@@ -346,13 +346,69 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         updateInfo = null
     }
 
+    /**
+     * 取最新 Release。**先走 Atom 源，API 只作兜底**（2026-12-12 真机 403）。
+     *
+     * GitHub 未登录 API 是每 IP 每小时 60 次 —— 听起来够用，但手机网络是
+     * 共享出口（CGNAT），一个出口 IP 后面成千上万人，额度早被别人用完了，
+     * 回的就是 403。第一次检查更新能通纯属运气（刚好窗口刷新）。
+     * `releases.atom` 是网页侧的订阅源，不吃这个额度，里面有版本号和更新
+     * 说明；缺的只有资产清单 —— 所以 CI 的 APK 名字改成了可推导的
+     * `netease-lite-<版本>.apk`（原来带 commit 短哈希，推不出来），
+     * 直链按 `releases/download/v<版本>/<名字>` 拼。包大小 Atom 里没有，
+     * 下载进度用响应头的 Content-Length，完整性靠系统安装器验签名兜底。
+     */
     private suspend fun fetchLatestRelease(): UpdateInfo = withContext(Dispatchers.IO) {
+        runCatching { fetchLatestFromAtom() }.getOrElse { fetchLatestFromApi() }
+    }
+
+    private fun fetchLatestFromAtom(): UpdateInfo {
+        val req = Request.Builder()
+            .url("https://github.com/yfzoyz/netease-lite-android/releases.atom")
+            .header("User-Agent", Http.UA)
+            .build()
+        Client.http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw IllegalStateException("GitHub 返回 HTTP ${resp.code}")
+            val text = resp.body?.string() ?: throw IllegalStateException("响应为空")
+            // 第一个 <entry> 就是最新一版。版本号从它的链接里抠
+            // （.../releases/tag/v1.2.6.5），标题是给人看的、格式不保证。
+            val entry = text.substringAfter("<entry>", "").substringBefore("</entry>", "")
+            val tag = Regex("""/releases/tag/(v?[^"/]+)"""").find(entry)?.groupValues?.get(1)
+                ?: throw IllegalStateException("订阅源里没有版本")
+            val latest = tag.replaceFirst(Regex("^v"), "")
+            // 更新说明是转义过的 HTML：先反转义，再把标签剥成纯文本。
+            val raw = Regex("""<content type="html">(.*?)</content>""", RegexOption.DOT_MATCHES_ALL)
+                .find(entry)?.groupValues?.get(1).orEmpty()
+            val notes = raw
+                .replace("&lt;", "<").replace("&gt;", ">")
+                .replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+                .replace(Regex("(?i)<br\s*/?>|</p>|</li>"), "\n")
+                .replace(Regex("<[^>]+>"), "")
+                .replace(Regex("\n{3,}"), "\n\n")
+                .trim()
+            return UpdateInfo(
+                current = "",
+                latest = latest,
+                notes = notes,
+                url = "https://github.com/yfzoyz/netease-lite-android/releases/tag/$tag",
+                apkUrl = "https://github.com/yfzoyz/netease-lite-android" +
+                    "/releases/download/$tag/netease-lite-$latest.apk",
+                apkSize = 0,
+            )
+        }
+    }
+
+    /** API 兜底：Atom 挂了才走。403 多半是共享 IP 额度用完，报错里说清。 */
+    private fun fetchLatestFromApi(): UpdateInfo {
         val req = Request.Builder()
             .url("https://api.github.com/repos/yfzoyz/netease-lite-android/releases/latest")
             .header("User-Agent", Http.UA)
             .header("Accept", "application/vnd.github+json")
             .build()
         Client.http.newCall(req).execute().use { resp ->
+            if (resp.code == 403 || resp.code == 429) {
+                throw IllegalStateException("GitHub 接口限流（HTTP ${resp.code}），过一会儿再试")
+            }
             if (!resp.isSuccessful) throw IllegalStateException("GitHub 返回 HTTP ${resp.code}")
             val text = resp.body?.string() ?: throw IllegalStateException("响应为空")
             val j = JSONObject(text)
@@ -360,7 +416,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val url = j.optString("html_url").ifEmpty {
                 "https://github.com/yfzoyz/netease-lite-android/releases/latest"
             }
-            // 资产里挑 APK。CI 每版只挂一个包；挑不到就留空，对话框退回浏览器。
             var apkUrl = ""
             var apkSize = 0L
             val assets = j.optJSONArray("assets")
@@ -374,7 +429,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            UpdateInfo(
+            return UpdateInfo(
                 current = "", latest = latest, notes = j.optString("body"),
                 url = url, apkUrl = apkUrl, apkSize = apkSize,
             )
