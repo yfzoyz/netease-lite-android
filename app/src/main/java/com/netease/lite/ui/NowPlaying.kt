@@ -200,17 +200,17 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 // 浅色封面底边和压暗过的底色亮度差大，短渐变
                                 // 会留一条明显的横带。从 38% 就开始溶、多停几站，
                                 // 亮度差摊到三百多 dp 上就看不见了。
-                                // 2026-12-12 Tanaka「渐变往图片压太多了」:
-                                // 上一版上沿溶到 22%、下沿 30% 就开始溶，
-                                // 中间只剩一条缝是原图。收窄：上沿 10% 内溶完，
-                                // 下沿 55% 才开始溶，中间大半张图完整露出来。
+                                // 2026-12-12 Tanaka「渐变还有少少差距」:
+                                // 对照官方 (That's sad): 上沿溶得更长更透，
+                                // 图顶那行字是 ghost 状溶进底色的；下沿也长。
+                                // 上沿 18% 内溶完，下沿 50% 起溶。
                                 0f to bg,
-                                0.05f to bg.copy(alpha = 0.50f),
-                                0.10f to Color.Transparent,
-                                0.55f to Color.Transparent,
-                                0.70f to bg.copy(alpha = 0.35f),
-                                0.82f to bg.copy(alpha = 0.65f),
-                                0.92f to bg.copy(alpha = 0.90f),
+                                0.08f to bg.copy(alpha = 0.70f),
+                                0.18f to Color.Transparent,
+                                0.50f to Color.Transparent,
+                                0.65f to bg.copy(alpha = 0.35f),
+                                0.78f to bg.copy(alpha = 0.65f),
+                                0.90f to bg.copy(alpha = 0.90f),
                                 1f to bg,
                             ),
                         ),
@@ -259,11 +259,19 @@ fun NowPlayingPage(vm: AppViewModel) {
                         )
                     }
                 } else {
+                    // 2026-12-12 Tanaka「顶部歌曲，显示的是歌手名或者专辑名」:
+                    // 封面态顶栏官方放的是歌名（That's sad 那张就是歌名居中），
+                    // 不是写死的「歌曲」二字。歌名居中、单行省略，两边留 56dp
+                    // 别撞到收起箭头和 ⋯。
                     Text(
-                        "歌曲",
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 13.5.sp,
-                        modifier = Modifier.align(Alignment.Center),
+                        song.name,
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.Center)
+                            .padding(horizontal = 56.dp),
                     )
                 }
                 Box(Modifier.align(Alignment.TopEnd)) {
@@ -431,20 +439,12 @@ fun NowPlayingPage(vm: AppViewModel) {
                 Spacer(Modifier.weight(1f))
                 // 红心 + 评论带数字（2026-12-12，官方同款：数字贴图标右上角，
                 // 一万以上「17w+」，评论过千只显示「999+」）。
-                // 椭圆底（2026-12-12 Tanaka：官方在图标图层上加椭圆底，
-                // 底色从封面取）：底色往白拉三成，图标+数字都坐在上面。
-                val pill = Color(
-                    bg.red * 0.7f + 0.3f,
-                    bg.green * 0.7f + 0.3f,
-                    bg.blue * 0.7f + 0.3f,
-                )
                 SocialIcon(
                     if (liked) Icons.HeartFilled else Icons.HeartOutline,
                     if (liked) Color(0xFFEC4141) else Color.White,
                     socialCount(vm.songLikedCount),
                     { vm.toggleLike(song) },
                     "喜欢",
-                    pill,
                 )
                 Spacer(Modifier.width(10.dp))
                 SocialIcon(
@@ -453,7 +453,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                     socialCount(vm.songCommentCount),
                     { vm.go(Route.Comments("song", song.id, song.name)) },
                     "评论",
-                    pill,
                 )
             }
 
@@ -1017,34 +1016,27 @@ private fun SocialIcon(
     count: String,
     onClick: () -> Unit,
     contentDescription: String,
-    pill: Color? = null,
 ) {
-    // 2026-12-12 Tanaka: 数字叠在右上角会压住图标 (999+ 太宽)。
-    // 改成官方摆法: 图标在左、数字并排在右、垂直居中, 不叠。
-    // 有数字时外面套椭圆底（底色从封面取，见调用处 pill），
+    // 2026-12-12 Tanaka, 对照官方截图 (That's sad): 数字是小字挂在
+    // 图标右上方, 不压图标、不套椭圆底（椭圆底那版做出来一看就不是官方，
+    // 已拿掉）。盒子给够 52dp 宽，图标贴左、数字贴右上角，999+ 也盖不住。
     // 数字颜色跟图标走：喜欢了是红，没喜欢是白。
-    Row(
-        Modifier.clickable(
+    Box(
+        Modifier.size(width = 52.dp, height = 38.dp).clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
-        ) { onClick() }.then(
-            if (count.isNotEmpty() && pill != null) {
-                Modifier
-                    .background(pill, RoundedCornerShape(50))
-                    .padding(horizontal = 8.dp, vertical = 5.dp)
-            } else {
-                Modifier.padding(horizontal = 4.dp)
-            },
-        ),
-        verticalAlignment = Alignment.CenterVertically,
+        ) { onClick() },
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(
+            icon, null, tint = tint,
+            modifier = Modifier.size(22.dp).align(Alignment.CenterStart),
+        )
         if (count.isNotEmpty()) {
             Text(
                 count,
                 color = tint,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(start = 3.dp),
+                fontSize = 10.sp,
+                modifier = Modifier.align(Alignment.TopEnd).offset(y = 2.dp),
             )
         }
     }
