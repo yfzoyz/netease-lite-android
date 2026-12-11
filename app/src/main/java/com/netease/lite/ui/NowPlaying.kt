@@ -165,7 +165,11 @@ fun NowPlayingPage(vm: AppViewModel) {
             label = "npWallpaper",
         ) { lyrics ->
             if (!lyrics) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                // 高度给到屏高 66%（2026-12-12 Tanaka：「图片太偏上了」）：
+                // 方形贴顶只占四成、下面空一大块纯色。加高后 Crop 居中裁，
+                // 主体落在屏幕中上部，渐变带也够长。
+                val coverH = LocalConfiguration.current.screenHeightDp.dp * 0.66f
+                Box(Modifier.fillMaxWidth().height(coverH)) {
                     if (!song.cover.isNullOrEmpty()) {
                         AsyncImage(
                             model = remember(ctx, song.cover) {
@@ -182,45 +186,26 @@ fun NowPlayingPage(vm: AppViewModel) {
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(
+                                // 长渐变（2026-12-12：「有些图片渐变不了」）：
+                                // 浅色封面底边和压暗过的底色亮度差大，短渐变
+                                // 会留一条明显的横带。从 38% 就开始溶、多停几站，
+                                // 亮度差摊到三百多 dp 上就看不见了。
                                 0f to Color.Black.copy(alpha = 0.30f),
-                                0.16f to Color.Transparent,
-                                0.55f to Color.Transparent,
-                                0.80f to bg.copy(alpha = 0.62f),
+                                0.14f to Color.Transparent,
+                                0.38f to Color.Transparent,
+                                0.58f to bg.copy(alpha = 0.38f),
+                                0.76f to bg.copy(alpha = 0.72f),
+                                0.90f to bg.copy(alpha = 0.92f),
                                 1f to bg,
                             ),
                         ),
                     )
                 }
             } else {
-                Box(Modifier.fillMaxSize()) {
-                    if (!song.cover.isNullOrEmpty()) {
-                        AsyncImage(
-                            model = remember(ctx, song.cover) {
-                                ImageRequest.Builder(ctx)
-                                    .data(sizedCoverUrl(song.cover, 20.dp))
-                                    .size(32, 32)
-                                    .crossfade(true)
-                                    .build()
-                            },
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    // 压暗到白字稳读：模糊图本身亮度不可控（白封面能把歌词吃掉），
-                    // 一层 55% 黑 + 上下再加深，官方歌词页也是这个亮度。
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.30f),
-                                0.25f to Color.Transparent,
-                                0.75f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.35f),
-                            ),
-                        ),
-                    )
-                }
+                // 歌词态只用取出来的底色、不放图（2026-12-12 Tanaka 定）：
+                // 模糊壁纸再暗也有明暗块，长歌词读着累。纯色再压一档黑，
+                // 和封面态同色系，切过去不跳。
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
             }
         }
 
@@ -368,7 +353,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(
-                    Icons.Download,
+                    Icons.DownloadLine,
                     Color.White.copy(alpha = if (vm.local.has(song.id)) 0.45f else 0.85f),
                     { vm.download(song, force = vm.local.has(song.id)) },
                     size = 22.dp,
@@ -508,32 +493,33 @@ fun NowPlayingPage(vm: AppViewModel) {
                     repeatIcon,
                     Color.White.copy(alpha = 0.9f),
                     { vm.cycleRepeat() },
-                    size = 22.dp,
+                    size = 25.dp,
                     contentDescription = Playback.repeatLabel(nmode),
                 )
-                IconButton(Icons.Previous, Color.White, { vm.previous() }, size = 30.dp)
+                IconButton(Icons.Previous, Color.White, { vm.previous() }, size = 38.dp)
                 Box(
-                    Modifier.size(56.dp).clip(RoundedCornerShape(50)).clickable { vm.toggle() },
+                    Modifier.size(72.dp).clip(RoundedCornerShape(50)).clickable { vm.toggle() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         if (isPlaying) Icons.Pause else Icons.Play,
                         contentDescription = if (isPlaying) "暂停" else "播放",
                         tint = Color.White,
-                        modifier = Modifier.size(42.dp),
+                        modifier = Modifier.size(54.dp),
                     )
                 }
-                IconButton(Icons.Next, Color.White, { vm.next() }, size = 30.dp)
+                IconButton(Icons.Next, Color.White, { vm.next() }, size = 38.dp)
                 IconButton(
                     Icons.Queue,
                     Color.White.copy(alpha = 0.9f),
                     { vm.go(Route.Queue) },
-                    size = 22.dp,
+                    size = 25.dp,
                     contentDescription = "播放队列",
                 )
             }
 
-            Spacer(Modifier.height(14.dp))
+            // 控制键别贴底（2026-12-12 Tanaka）：离手势条远一点，拇指也够得舒服。
+            Spacer(Modifier.height(34.dp))
         }
     }
 

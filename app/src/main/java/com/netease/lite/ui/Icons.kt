@@ -78,6 +78,27 @@ object Icons {
         )
     }.build()
 
+    /** 播放页下载：描边圆角箭头 + 托盘（2026-12-12 Tanaka：「下载按钮好丑」，
+     *  原来那颗实心粗箭头压在壁纸上像个路标。列表里的实心版不动）。 */
+    val DownloadLine: ImageVector = ImageVector.Builder(
+        name = "downloadLine",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M12 3.5v10M7.5 9.5l4.5 4.5 4.5-4.5M4.5 16.5v2A2.5 2.5 0 007 21h10a2.5 2.5 0 002.5-2.5v-2",
+            ).toNodes(),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+        )
+    }.build()
+
     val Play = icon("play", "M7 4l13 8-13 8z")
     val Add = icon("add", "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z")
 
