@@ -456,17 +456,23 @@ object Endpoints {
      * 评论数另有评论列表接口兜底。失败回 (0, 0)，界面不画数字。
      */
     suspend fun songSocial(id: Long): Pair<Long, Long> {
-        // 2026-12-12 修: 上一版传了 threadIds, 服务端回空 data。
-        // Go 实现 (chaunsin/netease-cloud-music) 里这接口就是空体调用
-        // ("目前不传值也没发现什么问题"), 回 data[] 里按 threadId 挑。
-        val j = Client.tryPost("/resource/commentInfo/list", JSONObject())
+        // 2026-12-12 修: 空体调用回的 data[] 里没有这首歌, 红心一直是 0。
+        // 再试字符串形式: 本仓 `/v3/song/detail` 的 `c` 参数就是字符串数组,
+        // 这接口的 threadIds 很可能也要 `JSON.stringify` 过的字符串。
+        val j = Client.tryPost(
+            "/resource/commentInfo/list",
+            JSONObject().put("threadIds", "[\"R_SO_4_$id\"]"),
+        )
         val arr = j.optJSONArray("data")
         var liked = 0L
         var comments = 0L
         if (arr != null) {
             for (k in 0 until arr.length()) {
                 val d = arr.optJSONObject(k) ?: continue
-                if (d.optString("threadId") == "R_SO_4_$id") {
+                // 有 threadId 就按它挑; 只有一条时直接认 (服务端可能只回本歌)。
+                if (d.optString("threadId").isEmpty() && arr.length() == 1 ||
+                    d.optString("threadId") == "R_SO_4_$id"
+                ) {
                     liked = d.optLong("likedCount", 0)
                     comments = d.optLong("commentCount", 0)
                     break

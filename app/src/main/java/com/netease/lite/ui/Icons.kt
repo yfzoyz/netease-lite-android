@@ -114,7 +114,32 @@ object Icons {
 
     val Download = icon("download", "M11 3h2v9h3l-4 4-4-4h3zM5 18h14v2H5z")
     val Next = icon("next", "M15 6h2v12h-2zM5 18V6l9 6z")
-    val Comment = icon("comment", "M4 4h16v12H8l-4 4z")
+    /** 评论：描边气泡 + 两行（2026-12-12，官方同款；原来那颗实心方块气泡太丑）。 */
+    val Comment: ImageVector = ImageVector.Builder(
+        name = "comment",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M20 3.5H4a2 2 0 00-2 2v10a2 2 0 002 2h2.5l3.5 3.5v-3.5h10a2 2 0 002-2v-10a2 2 0 00-2-2z",
+            ).toNodes(),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.7f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+        )
+        addPath(
+            pathData = PathParser().parsePathString("M7 9h10M7 13h6").toNodes(),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.7f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+    }.build()
     val Album = icon("album", "M12 2a10 10 0 100 20 10 10 0 000-20zm0 13a3 3 0 110-6 3 3 0 010 6z")
     val Artist = icon("artist", "M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-5 0-9 2.7-9 6v2h18v-2c0-3.3-4-6-9-6z")
     val Copy = icon("copy", "M8 3h9v2H8zm-3 3h12v15H5zm2 2v11h8V8z")

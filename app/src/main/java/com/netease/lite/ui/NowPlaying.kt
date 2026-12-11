@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.aspectRatio
@@ -65,7 +64,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -994,17 +992,6 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
             kotlinx.coroutines.delay(50)
         }
     }
-    // 长按拖歌词（2026-12-12 Tanaka，官方形态）：长按后上下拖，歌词跟手走，
-    // 正中出现一条横线 + 该句时间，松手跳到那句。拖动期间自动跟唱暂停，
-    // 松手后恢复。行高按 58dp 估（当前句 18sp + 翻译 + 上下留白约这个数），
-    // 拖起来是「一句一句」的步进，不是像素级连续。
-    var scrub by remember { mutableStateOf(-1) }
-    var dragAcc by remember { mutableStateOf(0f) }
-    // 拖动根因 (2026-12-12): 覆盖层 pointerInput 的键原来是 scrub,
-    // 每拖一行 scrub 一变手势检测器就重建, 拖一步就断, 横线出来了歌词不动。
-    // 键改 Unit, 里面读 rememberUpdatedState 的最新值, 手势全程不断。
-    val scrubRef = rememberUpdatedState(scrub)
-    val density2 = LocalDensity.current
 
     // 最后一条时间戳不晚于当前进度的行就是正在唱的那句。
     //
@@ -1053,7 +1040,6 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
         //    整数像素，偏差衰减到亚像素时增量被舍成 0，位置再也动不了、循环永不收敛
         //    （电脑端实测留下 5~9px 永久偏差）。这里用 `Float` 自己记位置。
         LaunchedEffect(active) {
-            if (scrub >= 0) return@LaunchedEffect
             if (active < 0) return@LaunchedEffect
             val info = listState.layoutInfo
             val item = info.visibleItemsInfo.firstOrNull { it.index == active }
@@ -1125,13 +1111,8 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
             }
         }
 
-        LaunchedEffect(scrub) {
-            if (scrub >= 0) listState.scrollToItem(scrub, shift)
-        }
-
         LazyColumn(
             state = listState,
-            userScrollEnabled = scrub < 0,
             // 点空白切回封面（2026-12-12 改版）：歌词行自己的 combinedClickable
             // 先消费（点句跳转/长按复制不变），落到这里的只有行与行之间的空白。
             modifier = Modifier.fillMaxSize().clickable(
@@ -1159,17 +1140,11 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
                         // 点击仍然是「跳到这一句」—— 这两个手势在这一页都很常用，
                         // 所以合并到 combinedClickable，而不是把跳转挪到双击。
                         // 点歌词切回封面（2026-12-12 Tanaka 定：歌词页点哪都回封面）。
-                        // 点句跳转让位给切换；长按是拖歌词的手势（见下面 scrub），
-                        // 长按复制让位 —— 拖进度条照常能跳，复制歌词仍走「点句」外的
-                        // 长按？不，复制入口收进 ⋯ 菜单太远，先只保留拖歌词。
+                        // 点句跳转让位给切换；长按复制；拖进度条照常能跳。
                         .combinedClickable(
-                            onClick = { if (scrub < 0) onBlankTap() },
-                            // 长按进拖动模式（2026-12-12 修）：上一版
-                            // detectDragGesturesAfterLongPress 和列表滚动抢手势，
-                            // 长按经常被列表吃掉。改成「长按定住 + 松手再拖」：
-                            // 长按先停住跟唱、亮出时间横线，之后任意拖动都走
-                            // 覆盖层（列表滚动已关），一定跟手。
-                            onLongClick = { scrub = i; dragAcc = 0f },
+                            onClick = { onBlankTap() },
+                            // 长按复制（2026-12-12 Tanaka：拖歌词不要了，回到长按复制）。
+                            onLongClick = { copyLine = i },
                         )
                         // 高亮句圆角底 (2026-12-12, 官方同款): 白底 7%,
                         // 左右 12dp、上下 6dp, 行与行之间仍留 7dp 空隙。
@@ -1251,59 +1226,6 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
                         )
                     }
                 }
-            }
-        }
-        // 拖歌词时的正中横线 + 时间浮标（官方同款：左时间、右三角），
-        // 叠在列表上面，不占布局。拖动模式下这层全屏接手手势：
-        // 列表滚动已关（userScrollEnabled=false），上下拖换行，
-        // 松手跳到该句并退出拖动；点一下则取消（不跳转）。
-        if (scrub >= 0 && scrub in lines.indices) {
-            // 点一下取消拖动（不跳转）。
-            Box(
-                // pointerInput 在 clickable 外层: 拖先被手势拿走, 点才落到取消。
-                Modifier.fillMaxSize().pointerInput(Unit) {
-                    detectDragGestures(
-                        onDrag = { _, drag ->
-                            if (scrubRef.value < 0) return@detectDragGestures
-                            dragAcc += drag.y
-                            val step = with(density2) { 58.dp.toPx() }
-                            val d = (dragAcc / step).toInt()
-                            if (d != 0) {
-                                dragAcc -= d * step
-                                scrub = (scrubRef.value + d).coerceIn(0, lines.lastIndex)
-                            }
-                        },
-                        onDragEnd = {
-                            if (scrubRef.value >= 0) {
-                                vm.seekTo(lines[scrubRef.value].timeMs)
-                                scrub = -1
-                            }
-                        },
-                        onDragCancel = { scrub = -1 },
-                    )
-                }.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { scrub = -1 },
-            )
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.5f)))
-                Text(
-                    fmtDuration(lines[scrub].timeMs),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 12.dp)
-                        .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-                Icon(
-                    Icons.Play,
-                    contentDescription = "跳到这里",
-                    tint = Color.White,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(16.dp),
-                )
             }
         }
     }
