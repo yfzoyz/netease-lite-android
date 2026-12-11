@@ -296,6 +296,18 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putString(K_SIDE_FOLDED, v) }
 
     /** 上次离开的顶层页面标签，供「启动时打开上次离开的页面」用。 */
+    /**
+     * 首次使用的侧栏引导看过没有（2026-12-12）。
+     *
+     * 顶栏没有菜单按钮、侧栏全靠左边缘右划（见 Shell.TopBar 的取舍），
+     * 第一次用的人根本不知道设置在哪 —— 真机反馈原话：「首次使用完全
+     * 不知道在哪里找设置，后来摸索了一下发现在左上角划一下」。所以第一次
+     * 进主界面弹一张引导卡，点掉（或自己把抽屉滑开过）就记下，不再出现。
+     */
+    var drawerHintSeen: Boolean
+        get() = sp.getBoolean(K_DRAWER_HINT, false)
+        set(v) = sp.edit { putBoolean(K_DRAWER_HINT, v) }
+
     var lastRoute: String
         get() = sp.getString(K_LAST_ROUTE, "daily") ?: "daily"
         set(v) = sp.edit { putString(K_LAST_ROUTE, v) }
@@ -371,6 +383,7 @@ class Prefs(context: Context) {
         private const val K_SIDE_HIDDEN = "side_hidden"
         private const val K_SIDE_FOLDED = "side_folded"
         private const val K_LAST_ROUTE = "last_route"
+        private const val K_DRAWER_HINT = "drawer_hint_seen"
         private const val K_DL_PARTS = "dl_parts"
         private const val K_DL_TIMES = "dl_times"
 

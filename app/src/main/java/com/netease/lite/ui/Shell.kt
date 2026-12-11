@@ -121,8 +121,25 @@ fun AppShell(vm: AppViewModel) {
     // 侧栏（或者做点什么别的刷新动作）才出来。根因在数据层：拉歌单列表那一步只在
     // 登录成功那一刻跑过一次，失败了也没人再试。这里让抽屉每次打开都问一句
     // 「要不要补一次」——`ensureLibrary()` 在列表已有内容时直接返回，不会白发请求。
+    // 首次引导（2026-12-12）：侧栏没有按钮、全靠左边缘右划，第一次用的人
+    // 找不到设置。没看过就准备弹引导卡；自己把抽屉滑开过也算学会了，
+    // 直接记下不再弹 —— 引导是给不会的人的，会的人不该被它拦一下。
+    var drawerHint by remember { mutableStateOf(!vm.prefs.drawerHintSeen) }
+    // 等首屏站稳再出现：冷启动还在转圈时弹卡，人会先把卡点掉再看页面，
+    // 「左边缘」指的到底是哪儿就对不上了。
+    var drawerHintReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(700)
+        drawerHintReady = true
+    }
     LaunchedEffect(drawer.currentValue) {
-        if (drawer.isOpen) vm.ensureLibrary()
+        if (drawer.isOpen) {
+            vm.ensureLibrary()
+            if (drawerHint) {
+                drawerHint = false
+                vm.prefs.drawerHintSeen = true
+            }
+        }
     }
 
     if (!vm.loggedIn && vm.route == Route.Startup) {
@@ -302,7 +319,106 @@ fun AppShell(vm: AppViewModel) {
         }
     }
 
+    if (drawerHint && drawerHintReady) {
+        DrawerHint(
+            onOpen = {
+                drawerHint = false
+                vm.prefs.drawerHintSeen = true
+                scope.launch { drawer.open() }
+            },
+            onDismiss = {
+                drawerHint = false
+                vm.prefs.drawerHintSeen = true
+            },
+        )
+    }
+
     Dialogs(vm)
+}
+
+/**
+ * 首次使用的侧栏引导卡（2026-12-12）。
+ *
+ * 为什么不是一句 Toast：Toast 两秒飘走，而且说不清「左边缘」在哪。
+ * 这里压一层半透明罩，左边缘一条强调色竖线 + 一组往右挪的箭头，
+ * 卡片贴着左上（手势发生的地方），把「侧栏里有什么」一次说清 ——
+ * 用户找的其实是设置，所以设置的位置要写明（侧栏账号区的小齿轮）。
+ * 「打开看看」直接把抽屉滑出来，眼见为实；点罩子任意处等于「知道了」。
+ */
+@Composable
+private fun DrawerHint(onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val s = skin
+    // 箭头往右挪一小段再回来，方向就是手势方向。用位移不用闪烁：
+    // 闪烁只说「看这里」，位移才说「往这边划」。
+    val slide = androidx.compose.animation.core.rememberInfiniteTransition(label = "drawerHint")
+    val dx by slide.animateFloat(
+        initialValue = 0f,
+        targetValue = 14f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(650),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "drawerHintDx",
+    )
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            )
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        // 左边缘那条线：手势的起点。
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .width(4.dp)
+                .fillMaxHeight(0.42f)
+                .clip(RoundedCornerShape(2.dp))
+                .background(s.accent),
+        )
+        Column(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 18.dp, end = 40.dp, top = 72.dp)
+                .clip(RoundedCornerShape(s.radii.lgDp))
+                .background(s.bg2)
+                .skinBorder(s.radii.lgDp)
+                // 卡片自己吃掉点击，别让点按钮的余波落到罩子上把卡关了。
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+        ) {
+            Text(
+                "›››",
+                color = s.accent,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.graphicsLayer { translationX = dx * density },
+            )
+            Spacer(Modifier.height(6.dp))
+            Text("侧栏藏在左边", color = s.text0, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "从屏幕左边缘向右滑，就能打开侧栏。顶栏没有菜单按钮，全靠这个手势。\n\n" +
+                    "账号、我的歌单、已下载音乐都在里面；设置是侧栏顶部账号区右边那个小齿轮。",
+                color = s.text2,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton("打开看看", primary = true, onClick = onOpen)
+                PillButton("知道了", onClick = onDismiss)
+            }
+        }
+    }
 }
 
 /** 路由的比较键：同一类页面但换了参数（歌单 A → 歌单 B）也算一次换页。 */
