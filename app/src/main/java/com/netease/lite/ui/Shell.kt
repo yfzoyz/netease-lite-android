@@ -224,7 +224,15 @@ fun AppShell(vm: AppViewModel) {
                 .background(skin.bg0)
                 // 全面屏（第①点）：顶栏让开状态栏/挖孔，迷你条让开手势导航条。
                 // 放在这一层而不是每页各加一次 —— 内容区要铺满，只有壳的两端需要让位。
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                // 播放页例外（2026-12-12 全屏封面改版）：封面要伸进状态栏，
+                // 它自己给控制键做 statusBarsPadding/navigationBarsPadding。
+                .then(
+                    if (vm.route == Route.NowPlaying) {
+                        Modifier
+                    } else {
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                    },
+                ),
         ) {
             // 播放页是整页，它自己画背景、自己带收起箭头 —— 顶栏留着会在它上面
             // 多出一条 52dp 的标题栏。这里靠 route 判断而不是把它挪出 AnimatedContent，

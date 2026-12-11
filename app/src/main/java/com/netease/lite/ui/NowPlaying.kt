@@ -1,6 +1,29 @@
 package com.netease.lite.ui
 
 import androidx.activity.compose.BackHandler
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import coil.Coil
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -93,7 +116,7 @@ fun NowPlayingPage(vm: AppViewModel) {
     BackHandler(enabled = true) { vm.goBack() }
 
     if (song == null) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -109,346 +132,489 @@ fun NowPlayingPage(vm: AppViewModel) {
     val isPlaying = vm.player.isPlaying
     val liked = vm.likedIds[song.id] == true
     val duration = vm.player.durationMs.coerceAtLeast(0L)
-
-    // 拖动中的本地进度。key 里带 song.id：换歌时归零，免得新歌的进度条停在上一首的位置。
     var dragPos by remember(song.id) { mutableStateOf(-1L) }
     val shownPos = if (dragPos >= 0) dragPos else vm.player.positionMs
-
-    // 右上角「三个点」的展开菜单（第⑨点）
     var menuOpen by remember { mutableStateOf(false) }
-
-    // 第⑦点：音质档位选择。入口在这一页最下面那行（喜欢与评论之间）。
-    // 与 menuOpen 分开，是因为它的入口不在 ⋯ 菜单里，而在页面上常驻。
     var qualityOpen by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize()) {
-        // ---------------------------------------------------------- 顶部
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(Icons.ChevronDown, s.text1, { vm.goBack() })
-            Text(
-                "正在播放",
-                color = s.text0,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            // 第⑨点：这里原来是红心，改成「三个点」的展开菜单。
-            // 理由是这一页能做的事远不止喜欢一首歌，而顶栏最右只有一格 ——
-            // 喜欢被移到底栏左侧常驻（第⑧点），收藏/下载/分享/音质/皮肤都收进这里。
-            IconButton(Icons.More, s.text1, { menuOpen = true })
-        }
+    // 2026-12-12 改版（Tanaka 拿官方截图定的）：封面全屏壁纸 + 自动取色，
+    // 点图切歌词、点歌词空白切回来，控制键纯白无红圆。这一页从此不跟
+    // 五款皮肤走 —— 壁纸就是皮肤，其它页面照常。歌词态跨歌保持（官方也是：
+    // 你在看歌词，下一首还是歌词），所以不带 song.id 的 key。
+    var lyricsMode by remember { mutableStateOf(false) }
+    val showLyrics = vm.prefs.showLyrics
+    val inLyrics = lyricsMode && showLyrics
 
-        // ---------------------------------------------------------- 封面 + 歌名
-        // 封面边长同时受宽度和高度约束：只看宽度的话，20:9 的高瘦手机上一张
-        // 占满宽度的方形封面（约 320dp 高）能把歌词区压到只剩 110dp —— 那点高度
-        // 连「当前句 + 下一句」都放不下，歌词页就退化成一行跑马灯了。
-        // 高度取 0.30 是照着「歌词区至少留 170dp」反推的：固定部分（标题行、歌名
-        // 三行、进度条、控制键、底栏）合计约 340dp，829dp 的可用高度减去它还剩
-        // 约 490dp，封面给 250dp、留白留出余量。平板/折叠屏展开时高度不是瓶颈，
-        // 这时 300dp 的上限和 0.82 倍宽才是起作用的那两项。
-        val cfg = LocalConfiguration.current
-        val coverSize = minOf(
-            cfg.screenWidthDp.dp * 0.82f,
-            cfg.screenHeightDp.dp * 0.30f,
-            300.dp,
-        ).coerceAtLeast(140.dp)
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // 大封面在大屏上是主角，桌面版街机风给 `.np-cover` 也加了
-            // 「2px 墨黑描边 + 4px 硬投影」（skins.css 5.3 的硬投影名单里有它），
-            // 所以这里同样套 HardShadowBox；其余四款 offset=0 直接透传。
-            HardShadowBox(radius = s.radii.lgDp) {
-                Box(Modifier.skinBorder(s.radii.lgDp)) {
-                    Cover(song.cover, coverSize, s.radii.lgDp)
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            // 用户 m09508 第⑦点：长按歌名弹复制选项。
-            //
-            // 用 combinedClickable 而不是长按选中文本（`SelectionContainer`）：这一页
-            // 是整块手势区（拖进度条、点歌词跳转），再叠一层文本选择会和横向拖拽
-            // 抢手势，而且选择手柄会盖住下面的歌词。弹一个小面板反而明确 ——
-            // 「复制歌名」和「复制歌名 - 歌手」是两个不同的用途，让用户挑。
-            var copyTitleOpen by remember { mutableStateOf(false) }
-            Text(
-                song.name,
-                color = s.text0,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.combinedClickable(
-                    onClick = {},
-                    onLongClick = { copyTitleOpen = true },
-                ),
-            )
-            if (copyTitleOpen) {
-                CopySheet(
-                    title = "复制",
-                    items = listOf(
-                        "复制歌名" to song.name,
-                        "复制「歌名 - 歌手」" to "${song.name} - ${song.artistText}",
-                    ),
-                    onDismiss = { copyTitleOpen = false },
-                    onCopy = { vm.notify("已复制") },
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            // 第⑩点：歌手名、专辑名都要能点进去。桌面版 `.np-artist` / `.np-album`
-            // 是 <a>，点了跳歌手页 / 专辑页 —— 听一首陌生歌时「这人还有别的什么歌」
-            // 是仅次于播放的第二个念头，只显示成死文字等于把这个入口藏了。
-            // 没有 id 时（电台节目、部分 VIP 歌）仍渲染成文字但不接点击，
-            // 而不是把整行藏掉：歌名下面突然少一行会让人以为界面出错。
-            // 第⑬点：一位歌手直接进主页，多位歌手由 [AppViewModel.openArtistChoice]
-            // 弹一个从下方升起的面板让人挑 —— 合唱曲目以前只能进第一位歌手，
-            // 另外几位在界面上等于不存在。
-            val firstArtist = song.artists.firstOrNull { it.id > 0 }
-            // 用户 m03577 第④点：歌手名与专辑名放到同一行，中间用「·」隔开。
-            // 原来是上下两行（歌手 12.5sp / 专辑 11sp），两行都只有一两个字，
-            // 竖向占掉 30dp 却几乎全是空白 —— 挤成一行把高度还给歌词。
-            // 一行两段各有各的点击目标（歌手弹选择器、专辑跳专辑页），所以用
-            // Row + 两段可点 Text，而不是拼成一个字符串（那样点哪都进同一处）。
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    song.artistText,
-                    color = s.text2,
-                    fontSize = 12.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .then(
-                            if (firstArtist != null) {
-                                Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .clickable { vm.openArtistChoice(song) }
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            } else {
-                                Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+    // 封面主色（取色见 coverDominantColor）。换歌时颜色缓动过去而不是跳变：
+    // 新封面还在下载的那半秒，底色先慢慢走，画面不闪。
+    val target = rememberCoverColor(song.cover)
+    val bg by animateColorAsState(target, tween(600), label = "npBg")
+    val ctx = LocalContext.current
+
+    Box(Modifier.fillMaxSize().background(bg)) {
+        // ------------------------------------------------------ 壁纸层
+        // 两态共用一张封面、两种处理，交叉淡化：
+        //  - 封面态：铺满宽度贴顶（伸进状态栏），下缘渐变溶进取出来的底色，
+        //    顶部压一点暗罩让收起箭头在浅色封面上也看得清。
+        //  - 歌词态：同一张图模糊压暗铺满全屏。模糊不用 Modifier.blur
+        //    （API 31 以下直接失效，minSdk 是 26），而是让 Coil 只解 32px
+        //    的小图再拉满屏 —— 放大本身就是模糊，还省内存。
+        AnimatedContent(
+            targetState = inLyrics,
+            transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(350)) },
+            label = "npWallpaper",
+        ) { lyrics ->
+            if (!lyrics) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                    if (!song.cover.isNullOrEmpty()) {
+                        AsyncImage(
+                            model = remember(ctx, song.cover) {
+                                ImageRequest.Builder(ctx)
+                                    .data(sizedCoverUrl(song.cover, 400.dp))
+                                    .crossfade(true)
+                                    .build()
                             },
-                        ),
-                )
-                if (song.albumName.isNotEmpty()) {
-                    Text(
-                        "·",
-                        color = s.text3,
-                        fontSize = 12.5.sp,
-                        modifier = Modifier.padding(horizontal = 1.dp),
-                    )
-                    val albumClickable = song.albumId > 0
-                    Text(
-                        song.albumName,
-                        color = s.text3,
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .then(
-                                if (albumClickable) {
-                                    Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .clickable { vm.go(Route.Album(song.albumId, song.albumName)) }
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                                } else {
-                                    Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                },
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.30f),
+                                0.16f to Color.Transparent,
+                                0.55f to Color.Transparent,
+                                0.80f to bg.copy(alpha = 0.62f),
+                                1f to bg,
                             ),
+                        ),
+                    )
+                }
+            } else {
+                Box(Modifier.fillMaxSize()) {
+                    if (!song.cover.isNullOrEmpty()) {
+                        AsyncImage(
+                            model = remember(ctx, song.cover) {
+                                ImageRequest.Builder(ctx)
+                                    .data(sizedCoverUrl(song.cover, 20.dp))
+                                    .size(32, 32)
+                                    .crossfade(true)
+                                    .build()
+                            },
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    // 压暗到白字稳读：模糊图本身亮度不可控（白封面能把歌词吃掉），
+                    // 一层 55% 黑 + 上下再加深，官方歌词页也是这个亮度。
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.30f),
+                                0.25f to Color.Transparent,
+                                0.75f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.35f),
+                            ),
+                        ),
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-
-        // ---------------------------------------------------------- 歌词
-        if (vm.prefs.showLyrics) {
-            LyricPanel(vm, Modifier.weight(1f))
-        } else {
-            Spacer(Modifier.weight(1f))
-        }
-
-        // ---------------------------------------------------------- 进度条
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-            Slider(
-                value = shownPos.coerceIn(0L, duration.coerceAtLeast(1L)).toFloat(),
-                onValueChange = { dragPos = it.toLong() },
-                onValueChangeFinished = {
-                    if (dragPos >= 0) {
-                        vm.seekTo(dragPos)
-                        dragPos = -1L
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            // -------------------------------------------------- 顶部
+            Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                IconButton(Icons.ChevronDown, Color.White, { vm.goBack() })
+                if (inLyrics) {
+                    // 歌词态顶部居中歌名 + 歌手（封面态它们在下方大字区，不重复）。
+                    Column(
+                        Modifier.align(Alignment.TopCenter).padding(horizontal = 56.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            song.name,
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            song.artistText,
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
                     }
-                },
-                enabled = duration > 0,
-                valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
-                colors = SliderDefaults.colors(
-                    thumbColor = s.accent,
-                    activeTrackColor = s.accent,
-                    inactiveTrackColor = s.bg3,
-                ),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(fmtDuration(shownPos), color = s.text3, fontSize = 11.sp)
-                Text(fmtDuration(duration), color = s.text3, fontSize = 11.sp)
+                } else {
+                    Text(
+                        "歌曲",
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 13.5.sp,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+                Box(Modifier.align(Alignment.TopEnd)) {
+                    IconButton(Icons.More, Color.White, { menuOpen = true })
+                }
             }
-        }
 
-        Spacer(Modifier.height(8.dp))
-
-        // ---------------------------------------------------------- 控制键
-        // 第⑧点：循环模式与播放队列改成图标，分列播放键左右。
-        // 桌面版底栏就是这个顺序（`renderer\index.html` 的 `.pb-center`：
-        // 随机 / 上一首 / 播放 / 下一首 / 循环），移动端把「随机」并进循环图标后
-        // 只剩一颗图标 —— 三种状态轮换：顺序、列表循环、随机（用户 m48583 第④点）。
-        // 第⑦点：这一行五颗按钮要「分散一点，左右对齐填充满这一行」，
-        // 所以从 Arrangement.Center 换成 SpaceBetween，同时把中间那些固定宽度的
-        // Spacer 全去掉 —— 留着它们就等于在 SpaceBetween 分出来的间距之外再叠一层，
-        // 五颗会挤在中间、两侧留白，正是要改掉的形状。
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            // 循环图标：同一颗位置轮换三种图形，而不是并排三颗按钮。
-            // 理由与桌面版一致 —— 播放模式是「当前是哪一档」的状态，不是三个动作。
-            // 用户 m00001 第④点：只有 顺序 / 单曲循环 / 随机 三档。
-            // 上一轮残留的「列表循环」不再是循环里的一站，它的图标也不该再出现 ——
-            // 兜底走到 RepeatOff（顺序）而不是列表循环，宁可显示成顺序。
-            val mode = vm.player.repeatMode
-            // 三档一一对应，`else` 只是兜底：真正保证不会有第四种的是
-            // `Playback.normalize()`，在状态进出的每个口子上折一次。
-            val nmode = Playback.normalize(mode)
-            val repeatIcon = when (nmode) {
-                Playback.REPEAT_ONE -> Icons.RepeatOne
-                Playback.SHUFFLE -> Icons.Shuffle
-                Playback.HEART -> Icons.HeartMode
-                else -> Icons.RepeatOff
-            }
-            IconButton(
-                repeatIcon,
-                if (nmode == Playback.REPEAT_ORDER) s.text1 else s.accent,
-                { vm.cycleRepeat() },
-                size = 22.dp,
-                contentDescription = Playback.repeatLabel(nmode),
-            )
-            IconButton(Icons.Previous, s.text0, { vm.previous() }, size = 32.dp)
-            // 播放键做成实心大圆：这是这一页上唯一一个「不用看也知道在哪」的按钮。
-            // 街机风下圆形失去意义（那一款全是直角），改成方块 + 墨黑描边；
-            // 落日余晖给它一圈橙色光晕（桌面版 .pb-play 的 box-shadow）。
-            // 街机风还要加硬投影 —— skins.css 里 `.card-play, .pb-play` 是和
-            // 卡片同一档的 `.pb-play { box-shadow: 4px 4px 0 var(--ink) }`。
-            val playShape = RoundedCornerShape(if (s.style.button == SkinStyle.Button.Rect) s.radii.baseDp else 50.dp)
-            HardShadowBox(
-                offset = s.hardShadow,
-                radius = if (s.style.button == SkinStyle.Button.Rect) s.radii.baseDp else 30.dp,
-            ) {
-            Box(
-                Modifier
-                    .size(60.dp)
-                    .clip(playShape)
-                    .background(s.accent)
-                    .then(
-                        if (s.style.glow > 0) {
+            // -------------------------------------------------- 中部：点图 / 歌词
+            if (inLyrics) {
+                LyricPanel(vm, Modifier.weight(1f)) { lyricsMode = false }
+            } else {
+                // 封面区整块可点切歌词。无水波纹：整屏闪一下水波纹很廉价，
+                // 切换本身的淡化就是反馈。设置里关了歌词就不接点击。
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().then(
+                        if (showLyrics) {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { lyricsMode = true }
+                        } else {
                             Modifier
-                                .shadow(
-                                    elevation = s.style.glow.dp,
-                                    shape = RoundedCornerShape(50),
-                                    ambientColor = s.accentHi,
-                                    spotColor = s.accentHi,
+                        },
+                    ),
+                )
+                // 歌名区（官方位置：左对齐大字，红心在右边）
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        var copyTitleOpen by remember { mutableStateOf(false) }
+                        Text(
+                            song.name,
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.combinedClickable(
+                                onClick = {},
+                                onLongClick = { copyTitleOpen = true },
+                            ),
+                        )
+                        if (copyTitleOpen) {
+                            CopySheet(
+                                title = "复制",
+                                items = listOf(
+                                    "复制歌名" to song.name,
+                                    "复制「歌名 - 歌手」" to "${song.name} - ${song.artistText}",
+                                ),
+                                onDismiss = { copyTitleOpen = false },
+                                onCopy = { vm.notify("已复制") },
+                            )
+                        }
+                        Spacer(Modifier.height(5.dp))
+                        // 歌手 / 专辑仍可点（旧版第⑩⑬点），只是换成白字。
+                        val firstArtist = song.artists.firstOrNull { it.id > 0 }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                song.artistText,
+                                color = Color.White.copy(alpha = 0.78f),
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false).then(
+                                    if (firstArtist != null) {
+                                        Modifier.clip(RoundedCornerShape(999.dp))
+                                            .clickable { vm.openArtistChoice(song) }
+                                            .padding(vertical = 2.dp)
+                                    } else {
+                                        Modifier.padding(vertical = 2.dp)
+                                    },
+                                ),
+                            )
+                            if (song.albumName.isNotEmpty()) {
+                                Text(
+                                    " · ",
+                                    color = Color.White.copy(alpha = 0.55f),
+                                    fontSize = 13.sp,
                                 )
-                        } else {
-                            Modifier
-                        },
+                                Text(
+                                    song.albumName,
+                                    color = Color.White.copy(alpha = 0.6f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false).then(
+                                        if (song.albumId > 0) {
+                                            Modifier.clip(RoundedCornerShape(999.dp))
+                                                .clickable { vm.go(Route.Album(song.albumId, song.albumName)) }
+                                                .padding(vertical = 2.dp)
+                                        } else {
+                                            Modifier.padding(vertical = 2.dp)
+                                        },
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                    IconButton(
+                        if (liked) Icons.HeartFilled else Icons.HeartOutline,
+                        if (liked) Color(0xFFEC4141) else Color.White,
+                        { vm.toggleLike(song) },
+                        size = 26.dp,
                     )
-                    .then(
-                        if (s.style.button == SkinStyle.Button.Rect) {
-                            Modifier.skinBorder(s.radii.baseDp, hairline = false)
-                        } else {
-                            Modifier
+                }
+                Spacer(Modifier.height(18.dp))
+            }
+
+            // -------------------------------------------------- 进度条
+            // 官方是细白线 + 小圆点。Material3 Slider 是粗轨道大滑块，
+            // 换肤也改不细，所以自己画：2dp 线、7dp 点，触摸区给足 28dp 高。
+            // 手势一个循环搞定点按与拖动：按下就跟手、松手才 seek
+            // （和旧版同一条纪律，拖动中不一路发 seek）。
+            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
+                val frac = if (duration > 0) {
+                    (shownPos.toFloat() / duration).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().height(28.dp)
+                        .pointerInput(duration) {
+                            if (duration <= 0) return@pointerInput
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                down.consume()
+                                fun at(x: Float) {
+                                    dragPos = ((x / size.width).coerceIn(0f, 1f) * duration).toLong()
+                                }
+                                at(down.position.x)
+                                var done = false
+                                while (!done) {
+                                    val e = awaitPointerEvent()
+                                    val c = e.changes.firstOrNull()
+                                    if (c == null || !c.pressed) {
+                                        done = true
+                                    } else {
+                                        at(c.position.x)
+                                        c.consume()
+                                    }
+                                }
+                                if (dragPos >= 0) {
+                                    vm.seekTo(dragPos)
+                                    dragPos = -1L
+                                }
+                            }
                         },
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth().height(2.dp).align(Alignment.Center)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White.copy(alpha = 0.32f)),
                     )
-                    .clickable { vm.toggle() },
-                contentAlignment = Alignment.Center,
+                    Box(
+                        Modifier.fillMaxWidth(frac).height(2.dp).align(Alignment.CenterStart)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White),
+                    )
+                    Box(
+                        Modifier
+                            .offset(x = maxWidth * frac - 3.5.dp)
+                            .size(7.dp)
+                            .align(Alignment.CenterStart)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White),
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(fmtDuration(shownPos), color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                    Text(fmtDuration(duration), color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // -------------------------------------------------- 控制键（官方形态）
+            // 纯白图标，播放键不要红圆：暂停就是两根竖条、播放一个大三角，
+            // 上一首/下一首小一号，模式与队列再小一号并略透。
+            // 模式档位靠顶部胶囊 + 图标形状认，不再靠强调色 —— 壁纸颜色每首歌
+            // 都变，红图标压在红封面上直接消失。
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Icon(
-                    if (isPlaying) Icons.Pause else Icons.Play,
-                    contentDescription = if (isPlaying) "暂停" else "播放",
-                    tint = s.onAccent,
-                    modifier = Modifier.size(30.dp),
+                val nmode = Playback.normalize(vm.player.repeatMode)
+                val repeatIcon = when (nmode) {
+                    Playback.REPEAT_ONE -> Icons.RepeatOne
+                    Playback.SHUFFLE -> Icons.Shuffle
+                    Playback.HEART -> Icons.HeartMode
+                    else -> Icons.RepeatOff
+                }
+                IconButton(
+                    repeatIcon,
+                    Color.White.copy(alpha = 0.9f),
+                    { vm.cycleRepeat() },
+                    size = 22.dp,
+                    contentDescription = Playback.repeatLabel(nmode),
+                )
+                IconButton(Icons.Previous, Color.White, { vm.previous() }, size = 30.dp)
+                Box(
+                    Modifier.size(56.dp).clip(RoundedCornerShape(50)).clickable { vm.toggle() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (isPlaying) Icons.Pause else Icons.Play,
+                        contentDescription = if (isPlaying) "暂停" else "播放",
+                        tint = Color.White,
+                        modifier = Modifier.size(42.dp),
+                    )
+                }
+                IconButton(Icons.Next, Color.White, { vm.next() }, size = 30.dp)
+                IconButton(
+                    Icons.Queue,
+                    Color.White.copy(alpha = 0.9f),
+                    { vm.go(Route.Queue) },
+                    size = 22.dp,
+                    contentDescription = "播放队列",
                 )
             }
-            }
-            IconButton(Icons.Next, s.text0, { vm.next() }, size = 32.dp)
-            // 队列：第⑦点起不再显示队列里的歌曲数目，只留一颗图标。
-            // 那个「i/n」原来挂在图标右边，让这一格的宽度随队列长度跳动，
-            // SpaceBetween 下会把左右四颗一起推来推去；队列里几首歌，
-            // 点进去看比在播放页读一个 10sp 的小数字更直接。
-            IconButton(Icons.Queue, s.text1, { vm.go(Route.Queue) }, size = 22.dp, contentDescription = "播放队列")
-        }
 
-        // ---------------------------------------------------------- 底栏
-        // 第⑦点：这三颗归到最下面一行 —— 喜欢（左）、音质（中）、评论（右）。
-        // 音质原来常驻在播放键下面，白白占了歌词区下面一整行的高度；搬到这一行之后，
-        // 上面「播放 / 暂停那一行」整体下沉，歌词区就多出约一行半的高度 ——
-        // 第⑦点要的「给歌词部分更多空间」是这么腾出来的，不是靠缩字号。
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                if (liked) Icons.HeartFilled else Icons.HeartOutline,
-                if (liked) s.accent else s.text2,
-                { vm.toggleLike(song) },
-                size = 26.dp,
-            )
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(8.dp))
+
+            // -------------------------------------------------- 底栏
+            // 下载（原来藏在 ⋯ 里，改版时提出来）/ 音质 / 评论。
             Row(
-                Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .clickable { qualityOpen = true }
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 用户 m08537 第④点：字号放大一点。12sp 在 1080p 手机上要眯眼看，
-                // 而这颗按钮现在是「切音质」的唯一入口（右上角菜单里那一项已删），
-                // 得让人一眼找到。14sp 与旁边歌名行的小字同档，不再像个注释。
-                Text(
-                    "音质：" + (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality),
-                    color = s.text2,
-                    fontSize = 14.sp,
+                IconButton(
+                    Icons.Download,
+                    Color.White.copy(alpha = if (vm.local.has(song.id)) 0.45f else 0.85f),
+                    { vm.download(song, force = vm.local.has(song.id)) },
+                    size = 22.dp,
+                    contentDescription = if (vm.local.has(song.id)) "重新下载" else "下载",
                 )
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.ChevronDown, null, tint = s.text3, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.weight(1f))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { qualityOpen = true }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "音质：" + (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality),
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 13.sp,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        Icons.ChevronDown,
+                        null,
+                        tint = Color.White.copy(alpha = 0.6f),
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(
+                    Icons.Comment,
+                    Color.White.copy(alpha = 0.85f),
+                    { vm.go(Route.Comments("song", song.id, song.name)) },
+                    size = 22.dp,
+                )
             }
-            Spacer(Modifier.weight(1f))
-            IconButton(
-                Icons.Comment,
-                s.text2,
-                { vm.go(Route.Comments("song", song.id, song.name)) },
-                size = 24.dp,
-            )
+            Spacer(Modifier.height(10.dp))
         }
-
-        Spacer(Modifier.height(12.dp))
     }
 
     if (menuOpen) {
         NowPlayingMenu(vm, song) { menuOpen = false }
     }
-
     if (qualityOpen) {
         QualitySheet(vm) { qualityOpen = false }
     }
-
-    // 第⑬点：多位歌手时的选择面板。
     if (vm.artistChoices.isNotEmpty()) {
         ArtistChoiceSheet(vm)
     }
+}
+
+/**
+ * 封面主色：播放页壁纸的底色（2026-12-12 改版）。
+ *
+ * 不引 Palette 库（就为一个颜色多一个依赖不值）：让 Coil 解一张 96px 的小图，
+ * 像素按每通道 4 bit 分桶，桶的得分 = 像素数 × (1 + 饱和度×1.5) —— 纯按数量
+ * 选的话，白底封面永远选出白色、黑边封面永远选出黑色，取色就白做了；
+ * 饱和度加权让「这张图是什么颜色」赢过「这张图什么面积最大」。
+ * 过暗/过亮的像素降权（阴影和高光不代表主色）。
+ *
+ * 选出来再收进白字能读的范围：明度钳到 0.20~0.52、饱和度上限 0.65。
+ * 浅色封面（nia nia 那种蓝白）会得到一档压暗的蓝灰，而不是白底白字。
+ * 取不到（无封面/下载失败）退深灰，页面照常能用。
+ */
+@Composable
+private fun rememberCoverColor(url: String?): Color {
+    val ctx = LocalContext.current
+    var color by remember { mutableStateOf(Color(0xFF2A2A2E)) }
+    LaunchedEffect(url) {
+        if (url.isNullOrEmpty()) {
+            color = Color(0xFF2A2A2E)
+            return@LaunchedEffect
+        }
+        val bmp = withContext(Dispatchers.IO) {
+            runCatching {
+                val req = ImageRequest.Builder(ctx)
+                    .data(sizedCoverUrl(url, 20.dp))
+                    .size(96, 96)
+                    .allowHardware(false)
+                    .build()
+                (Coil.imageLoader(ctx).execute(req).drawable as? BitmapDrawable)?.bitmap
+            }.getOrNull()
+        }
+        if (bmp != null) {
+            withContext(Dispatchers.Default) { dominantColor(bmp) }?.let { color = it }
+        }
+    }
+    return color
+}
+
+private fun dominantColor(bmp: Bitmap): Color? {
+    val small = if (bmp.width > 64 || bmp.height > 64) {
+        Bitmap.createScaledBitmap(bmp, 64, 64, true)
+    } else {
+        bmp
+    }
+    // 桶 -> [得分, R和, G和, B和, 像素数]
+    val buckets = HashMap<Int, DoubleArray>()
+    val px = IntArray(small.width * small.height)
+    small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
+    val hsv = FloatArray(3)
+    for (p in px) {
+        if (android.graphics.Color.alpha(p) < 200) continue
+        val r = android.graphics.Color.red(p)
+        val g = android.graphics.Color.green(p)
+        val b = android.graphics.Color.blue(p)
+        android.graphics.Color.RGBToHSV(r, g, b, hsv)
+        val v = hsv[2]
+        // 阴影/高光降权，但不剔除：整张都是深色的封面也得有个颜色出来。
+        val lumWeight = when {
+            v < 0.08f || v > 0.94f -> 0.25
+            v < 0.16f || v > 0.86f -> 0.6
+            else -> 1.0
+        }
+        val key = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+        val e = buckets.getOrPut(key) { DoubleArray(5) }
+        e[0] += lumWeight * (1.0 + hsv[1] * 1.5)
+        e[1] += r; e[2] += g; e[3] += b; e[4] += 1.0
+    }
+    val best = buckets.values.maxByOrNull { it[0] } ?: return null
+    val n = best[4].coerceAtLeast(1.0)
+    android.graphics.Color.RGBToHSV(
+        (best[1] / n).toInt(), (best[2] / n).toInt(), (best[3] / n).toInt(), hsv,
+    )
+    hsv[1] = (hsv[1] * 1.05f).coerceAtMost(0.65f)
+    hsv[2] = hsv[2].coerceIn(0.20f, 0.52f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
 /**
@@ -700,7 +866,7 @@ private fun CopySheet(
  * 点某一行跳到那句：这是歌词界面最常被用到的交互，不做的话歌词就只是装饰。
  */
 @Composable
-private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier) {
+private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankTap: () -> Unit = {}) {
     val s = skin
     val lines = vm.lyrics.lines
     val listState = rememberLazyListState()
@@ -708,10 +874,16 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier) {
     var copyLine by remember { mutableStateOf(-1) }
 
     if (lines.isEmpty()) {
-        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier.fillMaxWidth().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onBlankTap() },
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 if (vm.lyricsLoading) "歌词加载中…" else "这首歌没有歌词",
-                color = s.text3,
+                color = Color.White.copy(alpha = 0.6f),
                 fontSize = 12.5.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 28.dp),
@@ -863,7 +1035,12 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier) {
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            // 点空白切回封面（2026-12-12 改版）：歌词行自己的 combinedClickable
+            // 先消费（点句跳转/长按复制不变），落到这里的只有行与行之间的空白。
+            modifier = Modifier.fillMaxSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onBlankTap() },
             contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
         ) {
             items(lines.size) { i ->
@@ -904,14 +1081,14 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier) {
                     // `.lyric-line.active { font-weight: 700 }` 一致，层级靠字号
                     // 和颜色拉，不靠字重硬顶。
                     val fs by animateFloatAsState(
-                        targetValue = if (on) 19f else 13.5f,
+                        targetValue = if (on) 21f else 15.5f,
                         animationSpec = tween(420, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
                         label = "lyricFontSize",
                     )
                     val glow = s.style.lyricGlow
                     Text(
                         line.text.ifBlank { "♪" },
-                        color = if (on) s.text0 else s.text3,
+                        color = if (on) Color.White else Color.White.copy(alpha = 0.52f),
                         fontSize = fs.sp,
                         fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                         textAlign = TextAlign.Center,
@@ -933,13 +1110,13 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier) {
                     if (trans.isNotEmpty()) {
                         Spacer(Modifier.height(2.dp))
                         val tfs by animateFloatAsState(
-                            targetValue = if (on) 19f * 0.82f else 13.5f * 0.82f,
+                            targetValue = if (on) 21f * 0.78f else 15.5f * 0.78f,
                             animationSpec = tween(420, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
                             label = "lyricTransFontSize",
                         )
                         Text(
                             trans,
-                            color = if (on) s.text2 else s.text3,
+                            color = if (on) Color.White.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.42f),
                             fontSize = tfs.sp,
                             fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                             textAlign = TextAlign.Center,
