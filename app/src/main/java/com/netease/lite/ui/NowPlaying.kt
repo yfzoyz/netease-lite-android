@@ -70,6 +70,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
@@ -172,7 +173,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 高度给到屏高 66%（2026-12-12 Tanaka：「图片太偏上了」）：
                 // 方形贴顶只占四成、下面空一大块纯色。加高后 Crop 居中裁，
                 // 主体落在屏幕中上部，渐变带也够长。
-                val coverH = LocalConfiguration.current.screenHeightDp.dp * 0.66f
+                val coverH = LocalConfiguration.current.screenHeightDp.dp * 0.54f  // 2026-12-12 Tanaka: 封面太大了, 66% -> 54%
                 Box(Modifier.fillMaxWidth().height(coverH)) {
                     if (!song.cover.isNullOrEmpty()) {
                         AsyncImage(
