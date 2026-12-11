@@ -298,15 +298,27 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 onLongClick = { copyTitleOpen = true },
                             ),
                         )
+                        // 名称复制 (2026-12-12 Tanaka, 对照官方): 长按歌名在标题上方
+                        // 弹出黑色小气泡, 三项: 复制歌曲名 / 复制艺人名 / 复制专辑名。
+                        // 之前的大对话框 + 右边那个方框复制图标都不要了。
                         if (copyTitleOpen) {
-                            CopySheet(
-                                title = "复制",
-                                items = listOf(
-                                    "复制歌名" to song.name,
-                                    "复制「歌名 - 歌手」" to "${song.name} - ${song.artistText}",
+                            NameCopyPopup(
+                                items = listOfNotNull(
+                                    "复制歌曲名" to song.name,
+                                    "复制艺人名" to song.artistText,
+                                    song.albumName.takeIf { it.isNotEmpty() }
+                                        ?.let { "复制专辑名" to it },
                                 ),
+                                onPick = { value ->
+                                    val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                                        as android.content.ClipboardManager
+                                    cm.setPrimaryClip(
+                                        android.content.ClipData.newPlainText("netease-lite", value),
+                                    )
+                                    copyTitleOpen = false
+                                    vm.notify("已复制")
+                                },
                                 onDismiss = { copyTitleOpen = false },
-                                onCopy = { vm.notify("已复制") },
                             )
                         }
                         Spacer(Modifier.height(5.dp))
@@ -902,6 +914,62 @@ private fun CopySheet(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("关闭", color = s.text2) } },
     )
+}
+
+/**
+ * 长按歌名弹出的名称复制小气泡（2026-12-12 Tanaka，对照官方截图）。
+ *
+ * 官方形态：黑色圆角小气泡贴在歌名上方，底部带个小尖角，三行白字
+ * 「复制歌曲名 / 复制艺人名 / 复制专辑名」，点哪项复制哪项，点外面关掉。
+ * 用 [Popup] 锚在歌名上，往上偏一整个气泡的高度（约 160dp），不走
+ * 全屏大对话框 —— 之前那个大对话框 + 右边方框复制图标就是被投诉的点。
+ */
+@Composable
+private fun NameCopyPopup(
+    items: List<Pair<String, String>>,
+    onPick: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val upPx = with(density) { (-164).dp.roundToPx() }
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopStart,
+        offset = androidx.compose.ui.unit.IntOffset(0, upPx),
+        properties = androidx.compose.ui.window.PopupProperties(
+            focusable = true,
+            dismissOnClickOutside = true,
+            dismissOnBackPress = true,
+        ),
+        onDismissRequest = onDismiss,
+    ) {
+        Column {
+            Column(
+                Modifier
+                    .background(Color(0xFF141414), RoundedCornerShape(12.dp))
+                    .padding(vertical = 6.dp),
+            ) {
+                for ((label, value) in items) {
+                    Text(
+                        label,
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        modifier = Modifier
+                            .clickable { onPick(value) }
+                            .padding(horizontal = 18.dp, vertical = 11.dp),
+                    )
+                }
+            }
+            // 气泡底部小尖角，指向歌名。
+            Box(
+                Modifier
+                    .padding(start = 26.dp)
+                    .offset(y = (-6).dp)
+                    .size(12.dp)
+                    .rotate(45f)
+                    .background(Color(0xFF141414)),
+            )
+        }
+    }
 }
 
 /**
