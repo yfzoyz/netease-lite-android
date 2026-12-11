@@ -552,7 +552,9 @@ class PlayerController(private val scope: CoroutineScope) {
                 .toShuffle()
                 .songs
             reorder()
-        } else if (next != Playback.SHUFFLE && prev == Playback.SHUFFLE) {
+        } else if (next != Playback.SHUFFLE && next != Playback.HEART && prev == Playback.SHUFFLE) {
+            // 进心动模式不走这里：队列已经由 ViewModel 换成心动那批，
+            // 再按「退出随机」还原 originalSongs 会把刚换好的队列冲掉。
             if (originalSongs.isNotEmpty()) {
                 queueSongs = originalSongs
                 reorder()
@@ -691,6 +693,38 @@ class PlayerController(private val scope: CoroutineScope) {
         queueSongs = emptyList()
         originalSongs = emptyList()
         currentSong = null
+        syncQueue()
+        persist()
+    }
+
+    /**
+     * 整条队列换掉，**正在响的那首一秒不断**（心动模式进出用）。
+     *
+     * [songs] 里 [currentAt] 位置必须是当前这首。做法和 [reorder] 同一个
+     * 道理：不碰当前那个 MediaItem（碰了就掉 IDLE、缓冲清空、听感顿一下），
+     * 只把前后的项删掉、再把新队列的前后两段插回去。ExoPlayer 的
+     * `removeMediaItems` / `addMediaItems` 都走 masking timeline，
+     * 当前曲的解码器与缓冲原样留着。
+     */
+    fun swapQueueKeepingCurrent(songs: List<Song>, currentAt: Int, contextId: Long = 0, contextName: String = "") {
+        val c = controller ?: return
+        val cur = currentSong ?: return
+        if (songs.getOrNull(currentAt)?.id != cur.id) return
+        val i = c.currentMediaItemIndex
+        if (i < 0 || i >= c.mediaItemCount) return
+        // 先删后面再删前面：删前面会让当前下标移动，后面的范围就对不上了。
+        if (i + 1 < c.mediaItemCount) c.removeMediaItems(i + 1, c.mediaItemCount)
+        if (i > 0) c.removeMediaItems(0, i)
+        val before = songs.take(currentAt)
+        val after = songs.drop(currentAt + 1)
+        if (after.isNotEmpty()) c.addMediaItems(after.map { placeholderItem(it) })
+        if (before.isNotEmpty()) c.addMediaItems(0, before.map { placeholderItem(it) })
+        queueSongs = songs
+        originalSongs = songs
+        this.contextId = contextId
+        this.contextName = contextName
+        queueSize = songs.size
+        queueIndex = currentAt
         syncQueue()
         persist()
     }

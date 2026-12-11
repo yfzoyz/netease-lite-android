@@ -106,6 +106,18 @@ object Playback {
     const val REPEAT_ONE = "one"
 
     /**
+     * 心动模式（2026-12-12 Tanaka 要的，官方应用同名功能）。
+     *
+     * 它不是循环方式，是**队列来源**：以「我喜欢的音乐」为底、当前这首为种子，
+     * 问官方 `/weapi/playmode/intelligence/list` 要一批「红心歌 + 相似推荐」
+     * 混排的歌接在后面，快播完再补一批，理论上不停。所以进出这一档要换队列、
+     * 还要发网络请求，逻辑在 ViewModel（`enterHeartMode`），这里只认档位本身；
+     * 播放器层映射成 `REPEAT_MODE_ALL` 纯属兜底（补货失败时至少整队重来，
+     * 而不是播完停住）。
+     */
+    const val HEART = "heart"
+
+    /**
      * 把任何来路不明的档位折回三档之一。
      *
      * 用户 m00001 第④点：「现在有四种循环模式，请保留我要求的三种」。
@@ -119,12 +131,12 @@ object Playback {
      * 其余一律折叠。四个入口：读存档、恢复队列、`setRepeat`、`repeatLabel`/`applyRepeat`。
      */
     fun normalize(mode: String): String = when (mode) {
-        REPEAT_ORDER, REPEAT_ONE, SHUFFLE -> mode
+        REPEAT_ORDER, REPEAT_ONE, SHUFFLE, HEART -> mode
         else -> REPEAT_ORDER
     }
 
     /**
-     * 循环顺序：顺序 → 单曲循环 → 随机 → 顺序（正好三种，用户 m03577 第⑥点）。
+     * 循环顺序：顺序 → 单曲循环 → 随机 → 心动模式 → 顺序（前三档用户 m03577 第⑥点，心动 2026-12-12 加）。
      *
      * 三档一轮回的意义在于「再点两下就回到出发点」。用户这一轮明确要的三档是
      * 「顺序 / 单曲循环 / 随机」——「列表循环」被换掉了：整队循环与随机播放
@@ -133,12 +145,14 @@ object Playback {
     fun nextRepeat(mode: String): String = when (normalize(mode)) {
         REPEAT_ORDER -> REPEAT_ONE
         REPEAT_ONE -> SHUFFLE
+        SHUFFLE -> HEART
         else -> REPEAT_ORDER
     }
 
     fun repeatLabel(mode: String): String = when (normalize(mode)) {
         REPEAT_ORDER -> "顺序播放"
         REPEAT_ONE -> "单曲循环"
+        HEART -> "心动模式"
         else -> "随机播放"
     }
 }

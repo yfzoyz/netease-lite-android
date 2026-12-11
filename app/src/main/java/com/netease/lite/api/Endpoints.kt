@@ -304,6 +304,38 @@ object Endpoints {
     }
 
     /**
+     * 心动模式一批歌（官方「智能播放」）。
+     *
+     * `POST /weapi/playmode/intelligence/list`，参数形状照官方客户端与
+     * NeteaseCloudMusicApi 的 `playmode_intelligence_list` 模块：
+     * `songId` 是这批的种子（当前/队尾那首），`playlistId` 必须是
+     * 「我喜欢的音乐」（specialType 5），`startMusicId` 是这一轮心动
+     * 开始时的那首（服务端拿它做整轮的口味锚点，补货时别换），
+     * `type=fromPlayOne` 固定，`count` 是这批要几首。
+     * 返回 `data[]`，每项的 `songInfo` 是完整歌曲对象（另有
+     * `recommended` 标这首是推荐插进来的还是红心原有的，界面用不上）。
+     * 必须登录；种子不在红心歌单里时服务端可能回空，调用方换一颗红心种子重试。
+     */
+    suspend fun heartList(songId: Long, playlistId: Long, startMusicId: Long, count: Int = 20): List<Song> {
+        val j = Client.post(
+            "/playmode/intelligence/list",
+            JSONObject()
+                .put("songId", songId.toString())
+                .put("type", "fromPlayOne")
+                .put("playlistId", playlistId.toString())
+                .put("startMusicId", startMusicId.toString())
+                .put("count", count.toString()),
+            lenient = true,
+        )
+        val arr = j.optJSONArray("data") ?: return emptyList()
+        val out = ArrayList<Song>(arr.length())
+        for (i in 0 until arr.length()) {
+            parseSong(arr.optJSONObject(i)?.optJSONObject("songInfo"))?.let { out.add(it) }
+        }
+        return out
+    }
+
+    /**
      * 最近播放（听歌排行）。
      *
      * `type=0` 才是全部记录，`type=1` 只回 `weekData`（一周）；只读后者会得到空列表。

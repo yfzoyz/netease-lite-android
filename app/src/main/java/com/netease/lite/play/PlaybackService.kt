@@ -207,6 +207,7 @@ class PlaybackService : MediaSessionService() {
             when (Playback.normalize(SessionUiState.repeatMode)) {
                 Playback.SHUFFLE -> CommandButton.ICON_SHUFFLE_ON
                 Playback.REPEAT_ONE -> CommandButton.ICON_REPEAT_ONE
+                Playback.HEART -> CommandButton.ICON_HEART_FILLED
                 else -> CommandButton.ICON_REPEAT_OFF
             },
         )

@@ -113,6 +113,7 @@ class FixedNotificationProvider(context: Context) : DefaultMediaNotificationProv
             when (mode) {
                 Playback.SHUFFLE -> CommandButton.ICON_SHUFFLE_ON
                 Playback.REPEAT_ONE -> CommandButton.ICON_REPEAT_ONE
+                Playback.HEART -> CommandButton.ICON_HEART_FILLED
                 else -> CommandButton.ICON_REPEAT_OFF
             },
         )
@@ -120,6 +121,7 @@ class FixedNotificationProvider(context: Context) : DefaultMediaNotificationProv
                 when (mode) {
                     Playback.SHUFFLE -> R.drawable.ic_notif_shuffle
                     Playback.REPEAT_ONE -> R.drawable.ic_notif_repeat_one
+                    Playback.HEART -> R.drawable.ic_notif_heart_filled
                     else -> R.drawable.ic_notif_repeat_off
                 },
             )
