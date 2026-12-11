@@ -106,10 +106,12 @@ object Icons {
     val Minus = icon("minus", "M5 11h14v2H5z")
 
     val HeartFilled = icon("heart", "M12 21s-8-5.1-8-11a4.6 4.6 0 018-3.1A4.6 4.6 0 0120 10c0 5.9-8 11-8 11z")
+    /** 喜欢（空心）：官方那颗更圆更宽的 Material 心形，描边 1.9。 */
     val HeartOutline = icon(
         "heartOutline",
-        "M12 19.5C9.7 18 5.5 14.6 5.5 10.4A3.9 3.9 0 0112 7.7a3.9 3.9 0 016.5 2.7c0 4.2-4.2 7.6-6.5 9.1z",
+        "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
         stroke = true,
+        strokeWidth = 1.9f,
     )
 
     val Download = icon("download", "M11 3h2v9h3l-4 4-4-4h3zM5 18h14v2H5z")
@@ -206,7 +208,8 @@ object Icons {
     val Menu = icon("menu", "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z")
     val Pause = icon("pause", "M6 19h4V5H6v14zm8-14v14h4V5h-4z")
     val Previous = icon("previous", "M6 6h2v12H6zm3.5 6l8.5 6V6z")
-    val Queue = icon("queue", "M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z")
+    /** 队列：官方摆法，左上小三角 + 右边横线 + 下面两条长线。 */
+    val Queue = icon("queue", "M3 4.5l6 3-6 3zM12 6.5h9v2h-9zM3 12.5h18v2H3zM3 18.5h18v2H3z")
     // 「最近播放」原来错用了 Comment（对话气泡）—— 侧栏里那个气泡图标怎么看都是
     // 「评论」，与桌面版的时钟箭头不是一回事。路径是 Material 的 history。
     val History = icon("history", "M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 117 7 6.9 6.9 0 01-4.9-2.05l-1.42 1.42A9 9 0 1013 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z")
