@@ -1401,7 +1401,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // 乐观更新：红心要立刻响应，失败再回滚。桌面版第①点是同一套做法。
         likedIds[song.id] = want
         // 播放页的红心数跟着变（2026-12-12）：点红心 +1，取消 -1。
-        if (player.currentSong?.id == song.id) {
+        // 但基数未知（0 = 接口没拿到真数）时不加：0 + 1 出来的「1」
+        // 会冒充真数（Dancing with my phone 官方是 200w+，我们却显示 1）。
+        if (player.currentSong?.id == song.id && songLikedCount > 0) {
             songLikedCount = (songLikedCount + if (want) 1 else -1).coerceAtLeast(0)
         }
         syncSessionUi()

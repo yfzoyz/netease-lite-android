@@ -150,13 +150,19 @@ fun NowPlayingPage(vm: AppViewModel) {
     val showLyrics = vm.prefs.showLyrics
     val inLyrics = lyricsMode && showLyrics
 
-    // 封面主色（取色见 coverDominantColor）。换歌时颜色缓动过去而不是跳变：
-    // 新封面还在下载的那半秒，底色先慢慢走，画面不闪。
-    val target = rememberCoverColor(song.cover)
-    val bg by animateColorAsState(target, tween(600), label = "npBg")
+    // 封面取色两档（2026-12-12 Tanaka「图片顶部取色较浅，底部取色较深」):
+    // 官方整页是个纵向渐变：上面取封面上半截的浅色，下面取下半截的深色，
+    // 不是一个纯色。换歌时两色都缓动过去而不是跳变。
+    val target = rememberCoverColors(song.cover)
+    val bgTop by animateColorAsState(target.first, tween(600), label = "npBgTop")
+    val bgBottom by animateColorAsState(target.second, tween(600), label = "npBgBottom")
     val ctx = LocalContext.current
 
-    Box(Modifier.fillMaxSize().background(bg)) {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(bgTop, bgBottom)),
+        ),
+    ) {
         // ------------------------------------------------------ 壁纸层
         // 两态共用一张封面、两种处理，交叉淡化：
         //  - 封面态：铺满宽度贴顶（伸进状态栏），下缘渐变溶进取出来的底色，
@@ -204,14 +210,15 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 // 对照官方 (That's sad): 上沿溶得更长更透，
                                 // 图顶那行字是 ghost 状溶进底色的；下沿也长。
                                 // 上沿 18% 内溶完，下沿 50% 起溶。
-                                0f to bg,
-                                0.08f to bg.copy(alpha = 0.70f),
+                                // 上沿溶进上半截的浅色，下沿溶进下半截的深色。
+                                0f to bgTop,
+                                0.08f to bgTop.copy(alpha = 0.70f),
                                 0.18f to Color.Transparent,
                                 0.50f to Color.Transparent,
-                                0.65f to bg.copy(alpha = 0.35f),
-                                0.78f to bg.copy(alpha = 0.65f),
-                                0.90f to bg.copy(alpha = 0.90f),
-                                1f to bg,
+                                0.65f to bgBottom.copy(alpha = 0.35f),
+                                0.78f to bgBottom.copy(alpha = 0.65f),
+                                0.90f to bgBottom.copy(alpha = 0.90f),
+                                1f to bgBottom,
                             ),
                         ),
                     )
@@ -628,13 +635,19 @@ fun NowPlayingPage(vm: AppViewModel) {
  * 浅色封面（nia nia 那种蓝白）会得到一档压暗的蓝灰，而不是白底白字。
  * 取不到（无封面/下载失败）退深灰，页面照常能用。
  */
+/**
+ * 封面取两档色：上半截（前 40% 行）取浅色做页顶，下半截（后 40% 行）
+ * 取深色做页底，整页纵向渐变。2026-12-12 Tanaka：
+ * 「图片顶部取色较浅，底部取色较深」。
+ */
 @Composable
-private fun rememberCoverColor(url: String?): Color {
+private fun rememberCoverColors(url: String?): Pair<Color, Color> {
     val ctx = LocalContext.current
-    var color by remember { mutableStateOf(Color(0xFF2A2A2E)) }
+    val fallback = Color(0xFF2A2A2E)
+    var colors by remember { mutableStateOf(fallback to fallback) }
     LaunchedEffect(url) {
         if (url.isNullOrEmpty()) {
-            color = Color(0xFF2A2A2E)
+            colors = fallback to fallback
             return@LaunchedEffect
         }
         val bmp = withContext(Dispatchers.IO) {
@@ -648,40 +661,55 @@ private fun rememberCoverColor(url: String?): Color {
             }.getOrNull()
         }
         if (bmp != null) {
-            withContext(Dispatchers.Default) { dominantColor(bmp) }?.let { color = it }
+            withContext(Dispatchers.Default) {
+                val top = dominantColor(bmp, 0f, 0.40f, 0.85f, 0.28f..0.55f)
+                val bottom = dominantColor(bmp, 0.60f, 1f, 0.72f, 0.16f..0.40f)
+                if (top != null && bottom != null) colors = top to bottom
+            }
         }
     }
-    return color
+    return colors
 }
 
-private fun dominantColor(bmp: Bitmap): Color? {
+private fun dominantColor(
+    bmp: Bitmap,
+    yFrom: Float,
+    yTo: Float,
+    valueScale: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+): Color? {
     val small = if (bmp.width > 64 || bmp.height > 64) {
         Bitmap.createScaledBitmap(bmp, 64, 64, true)
     } else {
         bmp
     }
-    // 桶 -> [得分, R和, G和, B和, 像素数]
+    // 桶 -> [得分, R和, G和, B和, 像素数]；只统计 yFrom..yTo 行。
     val buckets = HashMap<Int, DoubleArray>()
     val px = IntArray(small.width * small.height)
     small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
     val hsv = FloatArray(3)
-    for (p in px) {
-        if (android.graphics.Color.alpha(p) < 200) continue
-        val r = android.graphics.Color.red(p)
-        val g = android.graphics.Color.green(p)
-        val b = android.graphics.Color.blue(p)
-        android.graphics.Color.RGBToHSV(r, g, b, hsv)
-        val v = hsv[2]
-        // 阴影/高光降权，但不剔除：整张都是深色的封面也得有个颜色出来。
-        val lumWeight = when {
-            v < 0.08f || v > 0.94f -> 0.25
-            v < 0.16f || v > 0.86f -> 0.6
-            else -> 1.0
+    val y0 = (small.height * yFrom).toInt()
+    val y1 = (small.height * yTo).toInt().coerceAtMost(small.height)
+    for (y in y0 until y1) {
+        for (x in 0 until small.width) {
+            val p = px[y * small.width + x]
+            if (android.graphics.Color.alpha(p) < 200) continue
+            val r = android.graphics.Color.red(p)
+            val g = android.graphics.Color.green(p)
+            val b = android.graphics.Color.blue(p)
+            android.graphics.Color.RGBToHSV(r, g, b, hsv)
+            val v = hsv[2]
+            // 阴影/高光降权，但不剔除：整张都是深色的封面也得有个颜色出来。
+            val lumWeight = when {
+                v < 0.08f || v > 0.94f -> 0.25
+                v < 0.16f || v > 0.86f -> 0.6
+                else -> 1.0
+            }
+            val key = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+            val e = buckets.getOrPut(key) { DoubleArray(5) }
+            e[0] += lumWeight * (1.0 + hsv[1] * 1.5)
+            e[1] += r; e[2] += g; e[3] += b; e[4] += 1.0
         }
-        val key = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
-        val e = buckets.getOrPut(key) { DoubleArray(5) }
-        e[0] += lumWeight * (1.0 + hsv[1] * 1.5)
-        e[1] += r; e[2] += g; e[3] += b; e[4] += 1.0
     }
     val best = buckets.values.maxByOrNull { it[0] } ?: return null
     val n = best[4].coerceAtLeast(1.0)
@@ -692,7 +720,7 @@ private fun dominantColor(bmp: Bitmap): Color? {
     // （浅色封面明度钳到 0.52 就是一滩灰），和官方那种深暖底色差得远。
     // 饱和度拉高、明度再压暗一档，底色跟封面同色系但够深，白字才稳。
     hsv[1] = (hsv[1] * 1.15f).coerceAtMost(0.75f)
-    hsv[2] = (hsv[2] * 0.72f).coerceIn(0.16f, 0.40f)
+    hsv[2] = (hsv[2] * valueScale).coerceIn(valueRange.start, valueRange.endInclusive)
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
