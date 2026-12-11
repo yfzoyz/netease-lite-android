@@ -143,6 +143,8 @@ fun NowPlayingPage(vm: AppViewModel) {
     // 五款皮肤走 —— 壁纸就是皮肤，其它页面照常。歌词态跨歌保持（官方也是：
     // 你在看歌词，下一首还是歌词），所以不带 song.id 的 key。
     var lyricsMode by remember { mutableStateOf(false) }
+    // 翻译开关（2026-12-12）：歌词面左边的「译」字按钮，默认开，记本机。
+    var showTrans by remember { mutableStateOf(vm.prefs.showTranslation) }
     val showLyrics = vm.prefs.showLyrics
     val inLyrics = lyricsMode && showLyrics
 
@@ -260,7 +262,7 @@ fun NowPlayingPage(vm: AppViewModel) {
 
             // -------------------------------------------------- 中部：点图 / 歌词
             if (inLyrics) {
-                LyricPanel(vm, Modifier.weight(1f)) { lyricsMode = false }
+                LyricPanel(vm, Modifier.weight(1f), showTrans) { lyricsMode = false }
             } else {
                 // 封面区整块可点切歌词。无水波纹：整屏闪一下水波纹很廉价，
                 // 切换本身的淡化就是反馈。设置里关了歌词就不接点击。
@@ -361,13 +363,43 @@ fun NowPlayingPage(vm: AppViewModel) {
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(
-                    Icons.DownloadLine,
-                    Color.White.copy(alpha = if (vm.local.has(song.id)) 0.45f else 0.85f),
-                    { vm.download(song, force = vm.local.has(song.id)) },
-                    size = 22.dp,
-                    contentDescription = if (vm.local.has(song.id)) "重新下载" else "下载",
-                )
+                if (inLyrics) {
+                    // 歌词面：下载换成「译」字开关（2026-12-12 Tanaka，官方同款）。
+                    // 圆圈描边 + 译字；开着是白底黑字，关了只剩描边。没翻译的歌
+                    // 点了也没东西可关 —— 按钮照常在，状态只影响有翻译的行。
+                    Box(
+                        Modifier.size(34.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (showTrans) Color.White else Color.Transparent)
+                            .then(
+                                if (!showTrans) {
+                                    Modifier.skinBorder(50.dp)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .clickable {
+                                showTrans = !showTrans
+                                vm.prefs.showTranslation = showTrans
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "译",
+                            color = if (showTrans) Color.Black else Color.White.copy(alpha = 0.85f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                } else {
+                    IconButton(
+                        Icons.DownloadLine,
+                        Color.White.copy(alpha = if (vm.local.has(song.id)) 0.45f else 0.85f),
+                        { vm.download(song, force = vm.local.has(song.id)) },
+                        size = 22.dp,
+                        contentDescription = if (vm.local.has(song.id)) "重新下载" else "下载",
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 IconButton(
                     if (liked) Icons.HeartFilled else Icons.HeartOutline,
@@ -870,7 +902,7 @@ private fun CopySheet(
  * 点某一行跳到那句：这是歌词界面最常被用到的交互，不做的话歌词就只是装饰。
  */
 @Composable
-private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankTap: () -> Unit = {}) {
+private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTrans: Boolean = true, onBlankTap: () -> Unit = {}) {
     val s = skin
     val lines = vm.lyrics.lines
     val listState = rememberLazyListState()
@@ -1161,7 +1193,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
                     // 桌面端 `.lyric-trans` 是 `0.82em`，也就是**跟着原词缩放**的，
                     // 所以这里也按 0.82 倍算，而不是写死两个字号。
                     val trans = vm.lyrics.translated.getOrNull(i).orEmpty()
-                    if (trans.isNotEmpty()) {
+                    if (showTrans && trans.isNotEmpty()) {
                         Spacer(Modifier.height(2.dp))
                         val tfs by animateFloatAsState(
                             targetValue = if (on) 18f * 0.80f else 14.5f * 0.80f,
