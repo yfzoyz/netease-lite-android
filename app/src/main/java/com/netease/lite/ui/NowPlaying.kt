@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.aspectRatio
@@ -919,6 +920,14 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
             kotlinx.coroutines.delay(50)
         }
     }
+    // 长按拖歌词（2026-12-12 Tanaka，官方形态）：长按后上下拖，歌词跟手走，
+    // 正中出现一条横线 + 该句时间，松手跳到那句。拖动期间自动跟唱暂停，
+    // 松手后恢复。行高按 58dp 估（当前句 18sp + 翻译 + 上下留白约这个数），
+    // 拖起来是「一句一句」的步进，不是像素级连续。
+    var scrub by remember { mutableStateOf(-1) }
+    var dragAcc by remember { mutableStateOf(0f) }
+    val density2 = LocalDensity.current
+
     // 最后一条时间戳不晚于当前进度的行就是正在唱的那句。
     //
     // `+ 60` 与桌面端一致（`lrc.js` 的 `activeIndex()` 是
@@ -939,7 +948,31 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
     // 居中要用 scrollOffset —— 负值把目标行往下推，推半个面板高它就在正中，
     // 而首尾留白只留 12dp，可见行数全部还给内容。代价是列表最前面几句滚不动
     // （前面没有内容可滚），会被钳在顶部，这是可接受的自愈行为。
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier.fillMaxWidth().pointerInput(lines) {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { if (lines.isNotEmpty()) scrub = active.coerceIn(0, lines.lastIndex) },
+                onDrag = { _, drag ->
+                    if (scrub < 0) return@detectDragGesturesAfterLongPress
+                    // 每回调的位移只有几像素，直接除行高永远是 0 —— 先累积再换算。
+                    dragAcc += drag.y
+                    val step = with(density2) { 58.dp.toPx() }
+                    val d = (dragAcc / step).toInt()
+                    if (d != 0) {
+                        dragAcc -= d * step
+                        scrub = (scrub + d).coerceIn(0, lines.lastIndex)
+                    }
+                },
+                onDragEnd = {
+                    if (scrub >= 0) {
+                        vm.seekTo(lines[scrub].timeMs)
+                        scrub = -1
+                    }
+                },
+                onDragCancel = { scrub = -1 },
+            )
+        },
+    ) {
         val density = LocalDensity.current
         // 再减 14dp（约半行高），让这一行的**中心**落在正中线上，
         // 而不是它的顶端贴住中心线。
@@ -965,6 +998,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
         //    整数像素，偏差衰减到亚像素时增量被舍成 0，位置再也动不了、循环永不收敛
         //    （电脑端实测留下 5~9px 永久偏差）。这里用 `Float` 自己记位置。
         LaunchedEffect(active) {
+            if (scrub >= 0) return@LaunchedEffect
             if (active < 0) return@LaunchedEffect
             val info = listState.layoutInfo
             val item = info.visibleItemsInfo.firstOrNull { it.index == active }
@@ -1036,6 +1070,10 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
             }
         }
 
+        LaunchedEffect(scrub) {
+            if (scrub >= 0) listState.scrollToItem(scrub, shift)
+        }
+
         LazyColumn(
             state = listState,
             // 点空白切回封面（2026-12-12 改版）：歌词行自己的 combinedClickable
@@ -1064,9 +1102,13 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
                         // 用户 m09508 第⑦点：长按某一句歌词可以复制。
                         // 点击仍然是「跳到这一句」—— 这两个手势在这一页都很常用，
                         // 所以合并到 combinedClickable，而不是把跳转挪到双击。
+                        // 点歌词切回封面（2026-12-12 Tanaka 定：歌词页点哪都回封面）。
+                        // 点句跳转让位给切换；长按是拖歌词的手势（见下面 scrub），
+                        // 长按复制让位 —— 拖进度条照常能跳，复制歌词仍走「点句」外的
+                        // 长按？不，复制入口收进 ⋯ 菜单太远，先只保留拖歌词。
                         .combinedClickable(
-                            onClick = { vm.seekTo(line.timeMs) },
-                            onLongClick = { copyLine = i },
+                            onClick = { onBlankTap() },
+                            onLongClick = {},
                         )
                         .padding(vertical = 7.dp),
                 ) {
@@ -1137,6 +1179,29 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, onBlankT
                         )
                     }
                 }
+            }
+        }
+        // 拖歌词时的正中横线 + 时间浮标（官方同款：左时间、右三角），
+        // 叠在列表上面，不占布局。
+        if (scrub >= 0 && scrub in lines.indices) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.5f)))
+                Text(
+                    fmtDuration(lines[scrub].timeMs),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 12.dp)
+                        .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+                Icon(
+                    Icons.Play,
+                    contentDescription = "跳到这里",
+                    tint = Color.White,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(16.dp),
+                )
             }
         }
     }
