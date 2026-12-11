@@ -382,7 +382,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val notes = raw
                 .replace("&lt;", "<").replace("&gt;", ">")
                 .replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
-                .replace(Regex("(?i)<br\s*/?>|</p>|</li>"), "\n")
+                .replace(Regex("(?i)<br\\s*/?>|</p>|</li>"), "\n")
                 .replace(Regex("<[^>]+>"), "")
                 .replace(Regex("\n{3,}"), "\n\n")
                 .trim()
