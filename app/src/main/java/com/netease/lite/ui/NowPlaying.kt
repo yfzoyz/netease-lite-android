@@ -200,14 +200,17 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 // 浅色封面底边和压暗过的底色亮度差大，短渐变
                                 // 会留一条明显的横带。从 38% 就开始溶、多停几站，
                                 // 亮度差摊到三百多 dp 上就看不见了。
+                                // 2026-12-12 Tanaka「渐变往图片压太多了」:
+                                // 上一版上沿溶到 22%、下沿 30% 就开始溶，
+                                // 中间只剩一条缝是原图。收窄：上沿 10% 内溶完，
+                                // 下沿 55% 才开始溶，中间大半张图完整露出来。
                                 0f to bg,
-                                0.12f to bg.copy(alpha = 0.55f),
-                                0.22f to Color.Transparent,
-                                0.30f to Color.Transparent,
-                                0.45f to bg.copy(alpha = 0.25f),
-                                0.60f to bg.copy(alpha = 0.50f),
-                                0.75f to bg.copy(alpha = 0.75f),
-                                0.88f to bg.copy(alpha = 0.92f),
+                                0.05f to bg.copy(alpha = 0.50f),
+                                0.10f to Color.Transparent,
+                                0.55f to Color.Transparent,
+                                0.70f to bg.copy(alpha = 0.35f),
+                                0.82f to bg.copy(alpha = 0.65f),
+                                0.92f to bg.copy(alpha = 0.90f),
                                 1f to bg,
                             ),
                         ),
