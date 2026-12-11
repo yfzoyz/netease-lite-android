@@ -157,6 +157,19 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_AUTO_CHECKIN, false)
         set(v) = sp.edit { putBoolean(K_AUTO_CHECKIN, v) }
 
+    /**
+     * 上次签到确认到的「账号:日期」（如 `12345:2026-12-12`）。
+     *
+     * 启动自检走的 `/api/nuser/account/get` 里**没有**今日是否签到这个字段
+     * （`pcSign` 只在用户详情接口的顶层），所以 `signedToday` 在启动那条路
+     * 上永远是 false —— 不记这一笔，每次打开都会去签一遍、每次弹一句
+     * 「今天已经签到过了」（2026-12-12 真机反馈）。带账号是因为换号登录
+     * 后新号今天还没签，不能被旧号的记录挡住。
+     */
+    var lastCheckin: String
+        get() = sp.getString(K_LAST_CHECKIN, "") ?: ""
+        set(v) = sp.edit { putString(K_LAST_CHECKIN, v) }
+
     /** 播放失败自动跳到下一首。 */
     var autoSkip: Boolean
         get() = sp.getBoolean(K_AUTO_SKIP, true)
@@ -384,6 +397,7 @@ class Prefs(context: Context) {
         private const val K_SIDE_FOLDED = "side_folded"
         private const val K_LAST_ROUTE = "last_route"
         private const val K_DRAWER_HINT = "drawer_hint_seen"
+        private const val K_LAST_CHECKIN = "last_checkin"
         private const val K_DL_PARTS = "dl_parts"
         private const val K_DL_TIMES = "dl_times"
 

@@ -782,9 +782,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     loggedIn = true
                     prefs.uid = u.id
                     refreshLibrary()
-                    // 「启动时自动签到」：只在确实还没签的时候打一次接口，
-                    // 已经签过的（signedToday）连请求都省掉。
-                    if (autoCheckin && !u.signedToday) checkin()
+                    // 「启动时自动签到」：一天只打一次。账号接口不带
+                    // pcSign、u.signedToday 在这条路上恒为 false，光靠它
+                    // 每次打开都会重签重弹；以本机记的「账号:日期」为准。
+                    if (autoCheckin && prefs.lastCheckin != checkinStamp(u.id)) checkin()
                 } else {
                     // 服务端明确说这份票据没有账号了：清干净，退回登录页。
                     expireSession()
@@ -1938,11 +1939,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 服务端回 `-2` 表示今天已经签过 —— 这不是失败，要把按钮切成「今日已签到」
      * 而不是弹一句“签到失败”。
      */
+    /** 今天这个账号的签到戳，与 [Prefs.lastCheckin] 同格式。 */
+    private fun checkinStamp(uid: Long): String {
+        val c = java.util.Calendar.getInstance()
+        return "%d:%04d-%02d-%02d".format(
+            uid,
+            c.get(java.util.Calendar.YEAR),
+            c.get(java.util.Calendar.MONTH) + 1,
+            c.get(java.util.Calendar.DAY_OF_MONTH),
+        )
+    }
+
     fun checkin() = viewModelScope.launch {
         val (ok, already, point) = runCatching { Endpoints.dailyTask() }
             .getOrElse { Triple(false, false, 0) }
         // 用户页读的是 userDetail、抽屉读的是 me，两处都要切，否则按钮看着像没点上。
         fun markSigned() {
+            // 成功或已签过都落一笔：今天之内自动签到不再打接口、不再弹提示。
+            // 失败不记 —— 下次打开还得再试。手动点按钮不受这笔记录限制。
+            me?.let { prefs.lastCheckin = checkinStamp(it.id) }
             val m = me
             if (m != null) me = m.copy(signedToday = true)
             val u = userDetail
