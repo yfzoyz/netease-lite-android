@@ -366,13 +366,13 @@ private fun ModeHint(vm: AppViewModel) {
             Text(
                 hint?.first ?: "",
                 color = Color(0xFF1A1A1A),
-                fontSize = 15.sp,
+                fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .clip(RoundedCornerShape(50))
                     .background(Color.White)
-                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                    .padding(horizontal = 15.dp, vertical = 6.dp),
             )
         }
     }
