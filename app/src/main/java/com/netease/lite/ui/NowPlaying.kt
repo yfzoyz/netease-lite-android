@@ -9,7 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.aspectRatio
@@ -369,7 +369,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     // 圆圈描边 + 译字；开着是白底黑字，关了只剩描边。没翻译的歌
                     // 点了也没东西可关 —— 按钮照常在，状态只影响有翻译的行。
                     Box(
-                        Modifier.size(34.dp)
+                        Modifier.size(width = 44.dp, height = 24.dp)
                             .clip(RoundedCornerShape(50))
                             .background(if (showTrans) Color.White else Color.Transparent)
                             // 描边不能用 skinBorder：它跟皮肤走，在壁纸上颜色不对。
@@ -411,7 +411,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     if (liked) Icons.HeartFilled else Icons.HeartOutline,
                     if (liked) Color(0xFFEC4141) else Color.White,
                     { vm.toggleLike(song) },
-                    size = 24.dp,
+                    size = 22.dp,
                 )
                 Spacer(Modifier.width(10.dp))
                 IconButton(
@@ -986,31 +986,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
     // 居中要用 scrollOffset —— 负值把目标行往下推，推半个面板高它就在正中，
     // 而首尾留白只留 12dp，可见行数全部还给内容。代价是列表最前面几句滚不动
     // （前面没有内容可滚），会被钳在顶部，这是可接受的自愈行为。
-    BoxWithConstraints(
-        modifier.fillMaxWidth().pointerInput(lines) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { if (lines.isNotEmpty()) scrub = active.coerceIn(0, lines.lastIndex) },
-                onDrag = { _, drag ->
-                    if (scrub < 0) return@detectDragGesturesAfterLongPress
-                    // 每回调的位移只有几像素，直接除行高永远是 0 —— 先累积再换算。
-                    dragAcc += drag.y
-                    val step = with(density2) { 58.dp.toPx() }
-                    val d = (dragAcc / step).toInt()
-                    if (d != 0) {
-                        dragAcc -= d * step
-                        scrub = (scrub + d).coerceIn(0, lines.lastIndex)
-                    }
-                },
-                onDragEnd = {
-                    if (scrub >= 0) {
-                        vm.seekTo(lines[scrub].timeMs)
-                        scrub = -1
-                    }
-                },
-                onDragCancel = { scrub = -1 },
-            )
-        },
-    ) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         // 再减 14dp（约半行高），让这一行的**中心**落在正中线上，
         // 而不是它的顶端贴住中心线。
@@ -1114,6 +1090,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
 
         LazyColumn(
             state = listState,
+            userScrollEnabled = scrub < 0,
             // 点空白切回封面（2026-12-12 改版）：歌词行自己的 combinedClickable
             // 先消费（点句跳转/长按复制不变），落到这里的只有行与行之间的空白。
             modifier = Modifier.fillMaxSize().clickable(
@@ -1145,8 +1122,13 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
                         // 长按复制让位 —— 拖进度条照常能跳，复制歌词仍走「点句」外的
                         // 长按？不，复制入口收进 ⋯ 菜单太远，先只保留拖歌词。
                         .combinedClickable(
-                            onClick = { onBlankTap() },
-                            onLongClick = {},
+                            onClick = { if (scrub < 0) onBlankTap() },
+                            // 长按进拖动模式（2026-12-12 修）：上一版
+                            // detectDragGesturesAfterLongPress 和列表滚动抢手势，
+                            // 长按经常被列表吃掉。改成「长按定住 + 松手再拖」：
+                            // 长按先停住跟唱、亮出时间横线，之后任意拖动都走
+                            // 覆盖层（列表滚动已关），一定跟手。
+                            onLongClick = { scrub = i; dragAcc = 0f },
                         )
                         .padding(vertical = 7.dp),
                 ) {
@@ -1220,8 +1202,34 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
             }
         }
         // 拖歌词时的正中横线 + 时间浮标（官方同款：左时间、右三角），
-        // 叠在列表上面，不占布局。
+        // 叠在列表上面，不占布局。拖动模式下这层全屏接手手势：
+        // 列表滚动已关（userScrollEnabled=false），上下拖换行，
+        // 松手跳到该句并退出拖动；点一下则取消（不跳转）。
         if (scrub >= 0 && scrub in lines.indices) {
+            // 点一下取消拖动（不跳转）。
+            Box(
+                Modifier.fillMaxSize().clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { scrub = -1 }.pointerInput(scrub) {
+                    detectDragGestures(
+                        onDrag = { _, drag ->
+                            dragAcc += drag.y
+                            val step = with(density2) { 58.dp.toPx() }
+                            val d = (dragAcc / step).toInt()
+                            if (d != 0) {
+                                dragAcc -= d * step
+                                scrub = (scrub + d).coerceIn(0, lines.lastIndex)
+                            }
+                        },
+                        onDragEnd = {
+                            vm.seekTo(lines[scrub].timeMs)
+                            scrub = -1
+                        },
+                        onDragCancel = { scrub = -1 },
+                    )
+                },
+            )
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.5f)))
                 Text(
