@@ -1023,9 +1023,10 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
     // （前面没有内容可滚），会被钳在顶部，这是可接受的自愈行为。
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
-        // 再减 14dp（约半行高），让这一行的**中心**落在正中线上，
-        // 而不是它的顶端贴住中心线。
-        val shift = with(density) { -(maxHeight / 2 - 14.dp).roundToPx() }
+        // 行顶要落在「正中线减半行高」处, scrollOffset 是正数
+        // (2026-12-12 修: 上一版写成负值, 行被推到视口上方,
+        // 真机高亮句停在 37% 处、首行切半截)。
+        val shift = with(density) { (maxHeight / 2 - 14.dp).roundToPx() }
 
         // 用户 m00932 第⑧点、m07048 第②点：滚动完全照搬电脑端。
         //
@@ -1164,6 +1165,17 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
                             // 长按先停住跟唱、亮出时间横线，之后任意拖动都走
                             // 覆盖层（列表滚动已关），一定跟手。
                             onLongClick = { scrub = i; dragAcc = 0f },
+                        )
+                        // 高亮句圆角底 (2026-12-12, 官方同款): 白底 7%,
+                        // 左右 12dp、上下 6dp, 行与行之间仍留 7dp 空隙。
+                        .then(
+                            if (on) {
+                                Modifier
+                                    .background(Color.White.copy(alpha = 0.07f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            } else {
+                                Modifier
+                            },
                         )
                         .padding(vertical = 7.dp),
                 ) {
