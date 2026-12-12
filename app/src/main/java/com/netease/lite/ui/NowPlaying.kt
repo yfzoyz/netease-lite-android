@@ -175,6 +175,8 @@ fun NowPlayingPage(vm: AppViewModel) {
             Brush.verticalGradient(
                 0f to bgTop,
                 coverTopFrac to bgTop,
+                (coverTopFrac + coverBottomFrac) / 2f to
+                    androidx.compose.ui.graphics.lerp(bgTop, bgBottom, 0.5f),
                 coverBottomFrac to bgBottom,
                 1f to bgBottom,
             ),
@@ -210,41 +212,33 @@ fun NowPlayingPage(vm: AppViewModel) {
                             },
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize()
+                                // 图片本身上下渐隐（2026-12-12 Tanaka：
+                                // 还是有接痕）。原来是盖一层底色遮罩，
+                                // 遮罩色和背景色在封面底边对不齐就留
+                                // 一条横线；改成图片透明度溶进背景，
+                                // 透出来就是背景本身，永远没接痕。
+                                .graphicsLayer {
+                                    compositingStrategy = CompositingStrategy.Offscreen
+                                }
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            0f to Color.Transparent,
+                                            0.10f to Color.White.copy(alpha = 0.55f),
+                                            0.18f to Color.White,
+                                            0.52f to Color.White,
+                                            0.68f to Color.White.copy(alpha = 0.72f),
+                                            0.82f to Color.White.copy(alpha = 0.42f),
+                                            0.93f to Color.White.copy(alpha = 0.16f),
+                                            1f to Color.Transparent,
+                                        ),
+                                        blendMode = BlendMode.DstIn,
+                                    )
+                                },
                         )
                     }
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(
-                                // 长渐变（2026-12-12：「有些图片渐变不了」「优化图片渐变」）：
-                                // 2026-12-12 再磨：之前 38% 才开始溶、每站步子大，
-                                // 亮封面底边会留一条横线。30% 起溶、站多步子小，
-                                // 亮度差摊到整段上才看不见。
-                                // 浅色封面底边和压暗过的底色亮度差大，短渐变
-                                // 会留一条明显的横带。从 38% 就开始溶、多停几站，
-                                // 亮度差摊到三百多 dp 上就看不见了。
-                                // 2026-12-12 Tanaka「渐变还有少少差距」:
-                                // 对照官方 (That's sad): 上沿溶得更长更透，
-                                // 图顶那行字是 ghost 状溶进底色的；下沿也长。
-                                // 上沿 18% 内溶完，下沿 50% 起溶。
-                                // 上沿溶进上半截的浅色，下沿溶进下半截的深色。
-                                // 2026-12-12 Tanaka：有些封面下缘有折线。
-                                // 站加密、步子按缓入曲线走，折线摊没。
-                                0f to bgTop,
-                                0.06f to bgTop.copy(alpha = 0.78f),
-                                0.12f to bgTop.copy(alpha = 0.45f),
-                                0.18f to Color.Transparent,
-                                0.42f to Color.Transparent,
-                                0.55f to bgBottom.copy(alpha = 0.10f),
-                                0.66f to bgBottom.copy(alpha = 0.28f),
-                                0.76f to bgBottom.copy(alpha = 0.50f),
-                                0.85f to bgBottom.copy(alpha = 0.72f),
-                                0.92f to bgBottom.copy(alpha = 0.88f),
-                                0.97f to bgBottom.copy(alpha = 0.96f),
-                                1f to bgBottom,
-                            ),
-                        ),
-                    )
                 }
             } else {
                 // 歌词态只用取出来的底色、不放图（2026-12-12 Tanaka 定）：
