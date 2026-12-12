@@ -871,6 +871,13 @@ private fun Sidebar(vm: AppViewModel, onPick: () -> Unit) {
         if ("daily" !in hidden) {
             SideItem(Icons.Radio, "每日推荐", vm.route is Route.Daily) { vm.go(Route.Daily); onPick() }
         }
+        // 心动模式入口在每日推荐下面（2026-12-13 Tanaka），设置-侧栏条目可开关。
+        if ("heart" !in hidden) {
+            SideItem(
+                Icons.HeartMode, "心动模式",
+                vm.player.repeatMode == com.netease.lite.play.Playback.HEART,
+            ) { vm.toggleHeartMode(); onPick() }
+        }
         if ("radio" !in hidden) {
             SideItem(Icons.Album, "推荐歌单", vm.route is Route.Recommend) { vm.go(Route.Recommend); onPick() }
         }

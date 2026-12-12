@@ -90,35 +90,6 @@ fun QueuePage(vm: AppViewModel) {
         }
     }
 
-    // 底部心动模式入口（官方队列页同款位置，2026-12-13 Tanaka）。
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-    ) {
-        val heartOn = vm.player.repeatMode == Playback.HEART
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(if (heartOn) s.accentSoft else s.bg2)
-                .clickable { vm.toggleHeartMode() }
-                .padding(horizontal = 22.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            androidx.compose.material3.Icon(
-                Icons.HeartMode, null,
-                tint = if (heartOn) s.accent else s.text1,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "心动模式",
-                color = if (heartOn) s.accent else s.text1,
-                fontSize = 14.sp,
-                fontWeight = if (heartOn) FontWeight.Bold else FontWeight.Normal,
-            )
-        }
-    }
-
     if (confirmClear) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirmClear = false },
