@@ -85,7 +85,11 @@ fun CommentsPage(vm: AppViewModel, type: String, id: Long, name: String) {
                             CommentRow(c, onClickUser = {
                                 if (c.userId > 0) vm.go(Route.User(c.userId, c.nickname))
                             }, onLike = { want -> vm.likeComment(c, want, hot = true) },
-                                onReply = { replyTo = c })
+                                onReply = { replyTo = c },
+                                floorOpen = vm.commentFloorOpen.contains(c.id),
+                                floor = vm.commentFloors[c.id],
+                                onToggleFloor = { vm.toggleFloor(c) },
+                                onReplyFloor = { replyTo = it })
                         }
                     }
                     item { CommentGroupTitle("最新评论", vm.commentsNew.size) }
@@ -94,7 +98,11 @@ fun CommentsPage(vm: AppViewModel, type: String, id: Long, name: String) {
                         CommentRow(c, onClickUser = {
                             if (c.userId > 0) vm.go(Route.User(c.userId, c.nickname))
                         }, onLike = { want -> vm.likeComment(c, want, hot = false) },
-                            onReply = { replyTo = c })
+                            onReply = { replyTo = c },
+                            floorOpen = vm.commentFloorOpen.contains(c.id),
+                            floor = vm.commentFloors[c.id],
+                            onToggleFloor = { vm.toggleFloor(c) },
+                            onReplyFloor = { replyTo = it })
                     }
                 }
             }
@@ -237,7 +245,16 @@ private fun CommentGroupTitle(text: String, n: Int) {
  * 正文不截断行数 —— 评论的价值就在完整那句话，截成两行再加个「展开」反而更啰嗦。
  */
 @Composable
-private fun CommentRow(c: Comment, onClickUser: () -> Unit, onLike: (Boolean) -> Unit, onReply: () -> Unit = {}) {
+private fun CommentRow(
+    c: Comment,
+    onClickUser: () -> Unit,
+    onLike: (Boolean) -> Unit,
+    onReply: () -> Unit = {},
+    floorOpen: Boolean = false,
+    floor: List<Comment>? = null,
+    onToggleFloor: () -> Unit = {},
+    onReplyFloor: (Comment) -> Unit = {},
+) {
     val s = skin
     Row(
         Modifier
@@ -325,6 +342,83 @@ private fun CommentRow(c: Comment, onClickUser: () -> Unit, onLike: (Boolean) ->
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 ) {
                     Text("回复", color = s.text3, fontSize = 11.sp)
+                }
+            }
+            // 楼中楼折叠（2026-12-12 Tanaka 官方截图）：
+            // 「—— 展开 N 条回复 ∨」，展开后回复缩进列在下面。
+            if (c.replyCount > 0) {
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onToggleFloor)
+                        .padding(horizontal = 2.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.width(18.dp).height(1.dp).background(s.line))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (floorOpen) "收起回复" else "展开${c.replyCount}条回复",
+                        color = s.accent,
+                        fontSize = 12.sp,
+                    )
+                    Text(
+                        if (floorOpen) " ∧" else " ∨",
+                        color = s.accent,
+                        fontSize = 12.sp,
+                    )
+                }
+                if (floorOpen) {
+                    if (floor == null) {
+                        Text(
+                            "加载中…",
+                            color = s.text3,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(start = 26.dp, top = 6.dp),
+                        )
+                    } else {
+                        floor.forEach { f ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 26.dp, top = 10.dp),
+                            ) {
+                                Avatar(f.avatar, 26.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            f.nickname,
+                                            color = s.text2,
+                                            fontSize = 11.5.sp,
+                                            maxLines = 1,
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            fmtCommentTime(f.time),
+                                            color = s.text3,
+                                            fontSize = 10.sp,
+                                        )
+                                    }
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        f.content,
+                                        color = s.text0,
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp,
+                                    )
+                                    Box(
+                                        Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .clickable { onReplyFloor(f) }
+                                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                                    ) {
+                                        Text("回复", color = s.text3, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

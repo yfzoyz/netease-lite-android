@@ -491,11 +491,49 @@ object Endpoints {
 
     /** 评论的第一页。`type` 取 song / playlist / album / dj / mv。 */
     suspend fun comments(type: String, id: Long, limit: Int = 20, offset: Int = 0): Triple<Int, List<Comment>, List<Comment>> {
+        val threadId = commentPrefix(type) + id
         val j = Client.tryGet(
-            "/api/v1/resource/comments/${commentPrefix(type)}$id",
+            "/api/v1/resource/comments/$threadId",
             mapOf("limit" to limit, "offset" to offset, "beforeTime" to 0),
         )
-        return Triple(j.optInt("total", 0), parseComments(j.array("hotComments")), parseComments(j.array("comments")))
+        var hot = parseComments(j.array("hotComments"))
+        var new = parseComments(j.array("comments"))
+        // 楼中楼回复数只在 v2 接口的 showFloorComment 里
+        // （2026-12-12 实测明文 GET 可用），按 commentId 对回列表。
+        val v2 = Client.tryGet(
+            "/api/v2/resource/comments",
+            mapOf(
+                "threadId" to threadId, "pageNo" to 1,
+                "pageSize" to 100, "sortType" to 2,
+            ),
+        )
+        val counts = HashMap<Long, Int>()
+        val arr = v2.optJSONObject("data")?.optJSONArray("comments")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val c = arr.optJSONObject(i) ?: continue
+                val n = c.optJSONObject("showFloorComment")?.optInt("replyCount", 0) ?: 0
+                if (n > 0) counts[c.optLong("commentId")] = n
+            }
+        }
+        if (counts.isNotEmpty()) {
+            hot = hot.map { it.copy(replyCount = counts[it.id] ?: it.replyCount) }
+            new = new.map { it.copy(replyCount = counts[it.id] ?: it.replyCount) }
+        }
+        return Triple(j.optInt("total", 0), hot, new)
+    }
+
+    /** 楼中楼：展开某条评论的回复（官方「展开 N 条回复」）。 */
+    suspend fun commentFloor(threadId: String, parentId: Long, limit: Int = 30): List<Comment> {
+        val j = Client.tryGet(
+            "/api/resource/comment/floor/get",
+            mapOf(
+                "parentCommentId" to parentId, "threadId" to threadId,
+                "limit" to limit, "time" to 0,
+            ),
+        )
+        val arr = j.optJSONObject("data")?.optJSONArray("comments") ?: return emptyList()
+        return parseComments(arr)
     }
 
     private fun parseComments(arr: JSONArray): List<Comment> {

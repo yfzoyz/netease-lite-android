@@ -2200,6 +2200,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var commentsTotal: Int by mutableStateOf(0)
         private set
     var commentThread: String by mutableStateOf("")
+
+    /** 楼中楼展开状态：父评论 id -> 回复列表（官方「展开 N 条回复」）。 */
+    val commentFloors = mutableStateMapOf<Long, List<Comment>>()
+    val commentFloorOpen = mutableStateListOf<Long>()
         private set
 
     /**
@@ -2229,6 +2233,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 commentsTotal = total
                 commentsHot.clear(); commentsHot.addAll(hot)
                 commentsNew.clear(); commentsNew.addAll(new)
+                commentFloors.clear(); commentFloorOpen.clear()
             }
         }
     }
@@ -2244,6 +2249,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!ok) {
             list[i] = base
             toast = "点赞失败，请稍后再试"
+        }
+    }
+
+    /** 展开/收起楼中楼回复，第一次展开才拉数据。 */
+    fun toggleFloor(c: Comment) {
+        if (commentFloorOpen.contains(c.id)) {
+            commentFloorOpen.remove(c.id)
+            return
+        }
+        commentFloorOpen.add(c.id)
+        if (commentFloors.containsKey(c.id)) return
+        viewModelScope.launch {
+            val list = runCatching {
+                Endpoints.commentFloor(commentThread, c.id)
+            }.getOrDefault(emptyList())
+            commentFloors[c.id] = list
         }
     }
 

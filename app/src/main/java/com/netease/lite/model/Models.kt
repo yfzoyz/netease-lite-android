@@ -199,6 +199,8 @@ data class Comment(
     val avatar: String = "",
     /** 被引用的评论；不是回复别人的评论就是 null。 */
     val quoted: QuotedComment? = null,
+    /** 楼中楼回复数（官方「展开 N 条回复」），0 或未知不显示折叠。 */
+    val replyCount: Int = 0,
 )
 
 /** 一次取流的完整结果，对应 `endpoints.js` 的 `songUrl()` 返回。 */
