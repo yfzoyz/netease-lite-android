@@ -532,7 +532,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     Text(
                         fmtDuration(shownPos),
                         color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 10.sp,
+                        fontSize = 8.sp,
                         modifier = Modifier.align(Alignment.CenterStart),
                     )
                     Row(
@@ -547,13 +547,13 @@ fun NowPlayingPage(vm: AppViewModel) {
                         Text(
                             (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality) + "音质",
                             color = Color.White.copy(alpha = 0.65f),
-                            fontSize = 10.sp,
+                            fontSize = 8.sp,
                         )
                     }
                     Text(
                         fmtDuration(duration),
                         color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 10.sp,
+                        fontSize = 8.sp,
                         modifier = Modifier.align(Alignment.CenterEnd),
                     )
                 }
@@ -1087,7 +1087,7 @@ private fun SocialIcon(
                 count,
                 color = tint,
                 // 10sp：数字小一点（2026-12-12 Tanaka 对照截图调）。
-                fontSize = 10.sp,
+                fontSize = 8.sp,
                 modifier = Modifier.align(Alignment.TopStart).offset(x = 19.dp, y = 2.dp),
             )
         }
