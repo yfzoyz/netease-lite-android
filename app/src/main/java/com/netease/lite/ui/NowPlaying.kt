@@ -1066,7 +1066,7 @@ private fun SocialIcon(
     ) {
         Icon(
             icon, null, tint = tint,
-            modifier = Modifier.size(25.dp).align(Alignment.CenterStart)
+            modifier = Modifier.size(28.dp).align(Alignment.CenterStart)
                 // 苹果标式咬口（2026-12-12 Tanaka 对照官方）：有数字时
                 // 在图标右上角咬一个圆缺口，数字坐在缺口里。
                 .then(
@@ -1077,10 +1077,10 @@ private fun SocialIcon(
                                 drawContent()
                                 drawCircle(
                                     color = Color.Black,
-                                    radius = 10.dp.toPx(),
+                                    radius = 9.dp.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
-                                        size.width - 3.dp.toPx(),
-                                        0.dp.toPx(),
+                                        size.width - 4.dp.toPx(),
+                                        1.dp.toPx(),
                                     ),
                                     blendMode = BlendMode.Clear,
                                 )
@@ -1094,10 +1094,10 @@ private fun SocialIcon(
             Text(
                 count,
                 color = tint,
-                // 官方数字大而粗（2026-12-12 Tanaka 对照图：差距很大），11sp 粗体。
-                fontSize = 11.sp,
+                // 官方图标大、数字相对小（2026-12-12 Tanaka 对照图），9sp 粗体。
+                fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopStart).offset(x = 16.dp, y = 1.dp),
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 19.dp, y = 2.dp),
             )
         }
     }
