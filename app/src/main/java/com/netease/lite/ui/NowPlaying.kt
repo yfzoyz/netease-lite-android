@@ -328,13 +328,13 @@ fun NowPlayingPage(vm: AppViewModel) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         var copyTitleOpen by remember { mutableStateOf(false) }
-                        Text(
+                        // 歌名大字过长滚动（2026-12-12 Tanaka：滚动的是
+                        // 大字歌名，不只是小字歌手名）。
+                        NameMarquee(
                             song.name,
                             color = Color.White,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.combinedClickable(
                                 onClick = {},
                                 onLongClick = { copyTitleOpen = true },
@@ -1075,14 +1075,14 @@ private fun SocialIcon(
     // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
     // 数字颜色跟图标走：喜欢了是红，没喜欢是白。
     Box(
-        Modifier.size(width = 46.dp, height = 38.dp).clickable(
+        Modifier.size(width = 54.dp, height = 42.dp).clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) { onClick() },
     ) {
         Icon(
             icon, null, tint = tint,
-            modifier = Modifier.size(22.dp).align(Alignment.CenterStart)
+            modifier = Modifier.size(28.dp).align(Alignment.CenterStart)
                 // 苹果标式咬口（2026-12-12 Tanaka 对照官方）：有数字时
                 // 在图标右上角咬一个圆缺口，数字坐在缺口里。
                 .then(
@@ -1093,7 +1093,7 @@ private fun SocialIcon(
                                 drawContent()
                                 drawCircle(
                                     color = Color.Black,
-                                    radius = 8.dp.toPx(),
+                                    radius = 9.dp.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
                                         size.width - 3.dp.toPx(),
                                         2.dp.toPx(),
@@ -1110,9 +1110,10 @@ private fun SocialIcon(
             Text(
                 count,
                 color = tint,
-                // 12sp：不能比进度条两边的时间（11sp）还小（2026-12-12 Tanaka）。
-                fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.TopStart).offset(x = 17.dp, y = 2.dp),
+                // 11sp：和进度条时间同大，图标放大后比例照官方
+                // （2026-12-12 Tanaka 对照截图调）。
+                fontSize = 11.sp,
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 22.dp, y = 2.dp),
             )
         }
     }
