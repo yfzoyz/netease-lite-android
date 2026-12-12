@@ -1057,7 +1057,7 @@ private fun SocialIcon(
     // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
     // 数字颜色跟图标走：喜欢了是红，没喜欢是白。
     Box(
-        Modifier.size(width = 48.dp, height = 40.dp).clickable(
+        Modifier.size(width = 44.dp, height = 40.dp).clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) { onClick() },
@@ -1077,7 +1077,7 @@ private fun SocialIcon(
                                     color = Color.Black,
                                     radius = 8.dp.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
-                                        size.width - 3.dp.toPx(),
+                                        size.width - 5.dp.toPx(),
                                         2.dp.toPx(),
                                     ),
                                     blendMode = BlendMode.Clear,
@@ -1094,7 +1094,7 @@ private fun SocialIcon(
                 color = tint,
                 // 10sp：数字小一点（2026-12-12 Tanaka 对照截图调）。
                 fontSize = 8.sp,
-                modifier = Modifier.align(Alignment.TopStart).offset(x = 19.dp, y = 2.dp),
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 15.5.dp, y = 3.dp),
             )
         }
     }
