@@ -1240,8 +1240,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return order.drop(at)
     }
 
+    /** 换了播放来源就退出心动：心动只属于「我喜欢的音乐」，去每日推荐等
+     *  别处选歌还停留在心动模式是 bug（2026-12-12 Tanaka）。 */
+    private fun leaveHeartIfContextChanged(contextId: Long, contextName: String) {
+        if (player.repeatMode != Playback.HEART) return
+        val liked = playlists.firstOrNull { it.isLiked }
+        if (liked != null && (contextId == liked.id || contextName == "我喜欢的音乐")) return
+        preHeart = null
+        player.setRepeat(Playback.REPEAT_ORDER)
+        syncSessionUi()
+    }
+
     fun playSongs(songs: List<Song>, fromIndex: Int = 0, contextId: Long = 0, contextName: String = "") {
         if (songs.isEmpty()) return
+        leaveHeartIfContextChanged(contextId, contextName)
         player.setRepeat(prefs.let { player.repeatMode })
         player.playList(songs, fromIndex, contextId, contextName)
     }
@@ -1258,6 +1270,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun playShuffle(songs: List<Song>, contextId: Long = 0, contextName: String = "") {
         if (songs.isEmpty()) return
         val shuffled = songs.shuffled()
+        leaveHeartIfContextChanged(contextId, contextName)
         player.setRepeat(prefs.let { player.repeatMode })
         player.playList(shuffled, 0, contextId, contextName)
     }
