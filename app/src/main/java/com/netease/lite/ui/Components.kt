@@ -913,7 +913,8 @@ fun UserRow(u: User, onClick: () -> Unit) {
  * 与桌面版 `U.fmtTime` 同一口径。
  */
 fun fmtDuration(ms: Long): String {
-    if (ms <= 0) return "--:--"
+    // 占位符不要 --:--，没数据就 00:00（2026-12-12 Tanaka 定）。
+    if (ms <= 0) return "00:00"
     val total = ms / 1000
     val h = total / 3600
     val m = (total % 3600) / 60
