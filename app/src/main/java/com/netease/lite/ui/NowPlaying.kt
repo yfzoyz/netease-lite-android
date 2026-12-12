@@ -228,13 +228,19 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 // 图顶那行字是 ghost 状溶进底色的；下沿也长。
                                 // 上沿 18% 内溶完，下沿 50% 起溶。
                                 // 上沿溶进上半截的浅色，下沿溶进下半截的深色。
+                                // 2026-12-12 Tanaka：有些封面下缘有折线。
+                                // 站加密、步子按缓入曲线走，折线摊没。
                                 0f to bgTop,
-                                0.08f to bgTop.copy(alpha = 0.70f),
+                                0.06f to bgTop.copy(alpha = 0.78f),
+                                0.12f to bgTop.copy(alpha = 0.45f),
                                 0.18f to Color.Transparent,
-                                0.50f to Color.Transparent,
-                                0.65f to bgBottom.copy(alpha = 0.35f),
-                                0.78f to bgBottom.copy(alpha = 0.65f),
-                                0.90f to bgBottom.copy(alpha = 0.90f),
+                                0.42f to Color.Transparent,
+                                0.55f to bgBottom.copy(alpha = 0.10f),
+                                0.66f to bgBottom.copy(alpha = 0.28f),
+                                0.76f to bgBottom.copy(alpha = 0.50f),
+                                0.85f to bgBottom.copy(alpha = 0.72f),
+                                0.92f to bgBottom.copy(alpha = 0.88f),
+                                0.97f to bgBottom.copy(alpha = 0.96f),
                                 1f to bgBottom,
                             ),
                         ),
