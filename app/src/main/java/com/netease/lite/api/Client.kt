@@ -164,8 +164,27 @@ object Client {
         val url = "${Http.APP_BASE}/weapi/$clean?csrf_token=${CookieJar.csrf}"
         val form = FormBody.Builder()
         for ((k, v) in Weapi.encode(data.toString())) form.add(k, v)
+        // 2026-12-12 诊断: csrf 修好后仍 400。Go 实现的 weapi 请求带的是
+        // 桌面客户端那套 Cookie (os/appver/channel...) + 桌面 UA,
+        // 我们带浏览器 Cookie。commentInfo/list 可能只认客户端上下文。
+        // 登录 Cookie 照带, 再拼上客户端字段。
+        val appCookie = listOf(
+            "channel=appstore", "ntes_kaola_ad=1", "WEVNSM=1.0",
+            "appver=3.0.12", "os=osx", "osver=15.3.2",
+            "mode=MacBookPro16,1", "_iuqxldmzr_=33",
+        ).joinToString("; ")
+        val jar = CookieJar.getCookieString()
+        val headers = baseHeaders(
+            mapOf(
+                "User-Agent" to
+                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
+                    "AppleWebKit/605.1.15 (KHTML, like Gecko) " +
+                    "NeteaseMusicDesktop/3.0.12.2443",
+                "Cookie" to if (jar.isEmpty()) appCookie else "$jar; $appCookie",
+            ),
+        )
         val text = send(
-            Request.Builder().url(url).headers(headersOf(baseHeaders())).post(form.build()).build(),
+            Request.Builder().url(url).headers(headersOf(headers)).post(form.build()).build(),
         )
         return parse(text, path, lenient)
     }
