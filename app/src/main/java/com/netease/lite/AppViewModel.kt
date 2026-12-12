@@ -1262,6 +1262,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun cycleRepeat() {
         val next = Playback.nextRepeat(player.repeatMode)
         when {
+            // 心动模式跟官方设计：只在「我喜欢的音乐」里播时才有这一档，
+            // 别的来源轮换时直接跳过（2026-12-12 Tanaka）。
+            next == Playback.HEART && !inLikedContext() -> {
+                player.setRepeat(Playback.REPEAT_ORDER)
+                syncSessionUi()
+                showModeHint(Playback.repeatLabel(player.repeatMode))
+            }
             // 心动模式进出要换队列（进还要发请求），不能走播放器层那条同步的路。
             next == Playback.HEART -> enterHeartMode()
             player.repeatMode == Playback.HEART -> exitHeartMode(next)
@@ -1380,6 +1387,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** 「我喜欢的音乐」的歌单 id。侧栏列表里有就直接拿，没有（刚登录还没拉完）现拉一次。 */
+    /** 当前队列是不是「我喜欢的音乐」。歌单列表还没加载时不拦。 */
+    private fun inLikedContext(): Boolean {
+        val liked = playlists.firstOrNull { it.isLiked } ?: return true
+        return player.contextId == liked.id || player.contextName == "我喜欢的音乐"
+    }
+
     private suspend fun likedPlaylistId(): Long {
         playlists.firstOrNull { it.isLiked }?.let { return it.id }
         val uid = me?.id ?: return 0L
