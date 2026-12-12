@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -362,11 +363,15 @@ private fun CommentRow(
                         color = s.accent,
                         fontSize = 12.sp,
                     )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        if (floorOpen) "⌃" else "⌄",
-                        color = s.accent,
-                        fontSize = 16.sp,
+                    Spacer(Modifier.width(4.dp))
+                    androidx.compose.material3.Icon(
+                        Icons.ChevronDown,
+                        contentDescription = if (floorOpen) "收起" else "展开",
+                        tint = s.accent,
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(18.dp)
+                            .graphicsLayer { rotationZ = if (floorOpen) 180f else 0f },
                     )
                 }
                 if (floorOpen) {
