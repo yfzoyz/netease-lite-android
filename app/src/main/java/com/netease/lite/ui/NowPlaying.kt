@@ -542,10 +542,10 @@ fun NowPlayingPage(vm: AppViewModel) {
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // 官方截图口径：「极高音质 · 耳机音效」灰字无箭头，
-                        // 和两边时间同字号（2026-12-12 Tanaka 1:1 复刻）。
+                        // 灰字无箭头，和两边时间同字号；「耳机音效」四字
+                        // 不要（2026-12-12 Tanaka 定）。
                         Text(
-                            (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality) + "音质 · 耳机音效",
+                            (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality) + "音质",
                             color = Color.White.copy(alpha = 0.65f),
                             fontSize = 12.5.sp,
                         )
@@ -1086,9 +1086,8 @@ private fun SocialIcon(
             Text(
                 count,
                 color = tint,
-                // 11sp：和进度条时间同大，图标放大后比例照官方
-                // （2026-12-12 Tanaka 对照截图调）。
-                fontSize = 11.sp,
+                // 10sp：数字小一点（2026-12-12 Tanaka 对照截图调）。
+                fontSize = 10.sp,
                 modifier = Modifier.align(Alignment.TopStart).offset(x = 19.dp, y = 2.dp),
             )
         }
