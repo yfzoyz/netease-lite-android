@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +54,15 @@ fun CommentsPage(vm: AppViewModel, type: String, id: Long, name: String) {
     var draft by remember { mutableStateOf("") }
     var replyTo by remember { mutableStateOf<Comment?>(null) }
     var sending by remember { mutableStateOf(false) }
+    // 发送成功后滚回顶部看自己刚发的内容（2026-12-12 Tanaka）。
+    var scrollTop by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(scrollTop, vm.commentsNew.size) {
+        if (scrollTop) {
+            listState.animateScrollToItem(0)
+            scrollTop = false
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             PageShell(
@@ -60,7 +71,8 @@ fun CommentsPage(vm: AppViewModel, type: String, id: Long, name: String) {
                 "还没有评论",
             ) {
                 LazyColumn(
-                    Modifier.fillMaxSize(),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 20.dp),
                 ) {
                     item {
@@ -102,6 +114,7 @@ fun CommentsPage(vm: AppViewModel, type: String, id: Long, name: String) {
                         if (ok) {
                             draft = ""
                             replyTo = null
+                            scrollTop = true
                         }
                     }
                 }
