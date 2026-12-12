@@ -338,22 +338,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 安装器（[downloadAndInstallUpdate]）。签名是 CI 里固定的一把钥匙，
      * 覆盖安装不会被拦；安装本身仍归系统管，用户要在安装器里点那一下确认。
      */
-    fun checkUpdate() {
+    fun checkUpdate(silent: Boolean = false) {
         if (updateChecking) return
         updateChecking = true
-        notify("正在检查更新…")
+        if (!silent) notify("正在检查更新…")
         viewModelScope.launch {
             val r = runCatching { fetchLatestRelease() }
             updateChecking = false
             val info = r.getOrNull()
             if (info == null) {
-                notify("检查更新失败：" + (r.exceptionOrNull()?.message ?: "网络错误"))
+                if (!silent) notify("检查更新失败：" + (r.exceptionOrNull()?.message ?: "网络错误"))
                 return@launch
             }
             val current = appVersionName()
             if (compareVersion(info.latest, current) > 0) {
                 updateInfo = info.copy(current = current)
-            } else {
+            } else if (!silent) {
                 notify("已是最新版本（v$current）")
             }
         }
@@ -693,6 +693,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         restoreAccount()
+        // 每次启动静默查一次更新：有新版只弹提示、不强制（2026-12-12 Tanaka），
+        // 没新版/查失败都不打扰。弹窗在 Shell 全局层，任意页面都能看到。
+        checkUpdate(silent = true)
         // 换源开关要在任何一次取流之前就位：`Unblock.enabled` 是进程级静态量，
         // 冷启动后默认 false，不能等用户进设置页点一下才生效（1.2.0）。
         com.netease.lite.api.Unblock.enabled = prefs.unblockVip

@@ -1862,60 +1862,6 @@ private fun AboutSettings(vm: AppViewModel) {
         )
     }
 
-    // 检查更新：有新版本才弹。仓库公开后升级全在应用内走（下包 + 系统安装器），
-    // 这版 Release 没挂 APK 时才退回浏览器打开发布页。
-    vm.updateInfo?.let { info ->
-        val notes = remember(info.notes) {
-            info.notes
-                .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
-                .replace(Regex("`([^`]+)`"), "$1")
-                .replace(Regex("^#{1,6}\\s*", RegexOption.MULTILINE), "")
-                .trim()
-                .ifEmpty { "这个版本没有填写更新说明。" }
-        }
-        AlertDialog(
-            onDismissRequest = { vm.dismissUpdate() },
-            title = { Text("发现新版本 v${info.latest}") },
-            text = {
-                Column(
-                    Modifier
-                        .heightIn(max = 400.dp)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    Text(
-                        notes,
-                        color = skin.text2,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        when {
-                            vm.updateProgress >= 0 -> "正在下载升级包… ${vm.updateProgress}%"
-                            info.apkUrl.isEmpty() -> "这个版本没挂安装包，点「去发布页」用浏览器看。"
-                            else -> "点「下载并安装」就在应用里下包，下完拉起系统安装器。" +
-                                if (info.apkSize > 0) "包大小约 ${info.apkSize / 1024 / 1024} MB。" else ""
-                        },
-                        color = skin.text3,
-                        fontSize = 11.5.sp,
-                    )
-                }
-            },
-            confirmButton = {
-                if (info.apkUrl.isEmpty()) {
-                    TextButton(onClick = { open(info.url); vm.dismissUpdate() }) { Text("去发布页") }
-                } else {
-                    TextButton(
-                        onClick = { vm.downloadAndInstallUpdate(info) },
-                        enabled = vm.updateProgress < 0,
-                    ) { Text(if (vm.updateProgress >= 0) "下载中 ${vm.updateProgress}%" else "下载并安装") }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { vm.dismissUpdate() }) { Text("稍后再说") }
-            },
-        )
-    }
 }
 
 @Composable
