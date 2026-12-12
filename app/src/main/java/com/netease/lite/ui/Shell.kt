@@ -873,9 +873,11 @@ private fun Sidebar(vm: AppViewModel, onPick: () -> Unit) {
         }
         // 心动模式入口在每日推荐下面（2026-12-13 Tanaka），设置-侧栏条目可开关。
         if ("heart" !in hidden) {
+            // 不占选中底色（会和当前页双红，2026-12-13 Tanaka 截图），开启状态写在字后面。
             SideItem(
-                Icons.HeartMode, "心动模式",
-                vm.player.repeatMode == com.netease.lite.play.Playback.HEART,
+                Icons.HeartMode,
+                if (vm.player.repeatMode == com.netease.lite.play.Playback.HEART) "心动模式 · 已开" else "心动模式",
+                false,
             ) { vm.toggleHeartMode(); vm.go(Route.Queue); onPick() }
         }
         if ("radio" !in hidden) {
