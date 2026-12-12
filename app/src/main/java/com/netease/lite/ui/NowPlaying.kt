@@ -434,11 +434,13 @@ fun NowPlayingPage(vm: AppViewModel) {
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // 歌词面「译」字开关（2026-12-12 Tanaka，官方同款扁椭圆）：
+                    // 开着白底黑字，关了白圈描边。描边不能用 skinBorder，
+                    // 它跟皮肤走，在壁纸上颜色不对。
                     Box(
                         Modifier.size(width = 44.dp, height = 24.dp)
                             .clip(RoundedCornerShape(50))
                             .background(if (showTrans) Color.White else Color.Transparent)
-                            // 描边不能用 skinBorder：它跟皮肤走，在壁纸上颜色不对。
                             .then(
                                 if (!showTrans) {
                                     Modifier.border(
@@ -446,7 +448,24 @@ fun NowPlayingPage(vm: AppViewModel) {
                                         Color.White.copy(alpha = 0.8f),
                                         RoundedCornerShape(50),
                                     )
-                                    Spacer(Modifier.weight(1f))
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .clickable {
+                                showTrans = !showTrans
+                                vm.prefs.showTranslation = showTrans
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "译",
+                            color = if (showTrans) Color.Black else Color.White.copy(alpha = 0.85f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
                     SocialIcon(
                         if (liked) Icons.HeartFilled else Icons.HeartOutline,
                         if (liked) Color(0xFFEC4141) else Color.White,
