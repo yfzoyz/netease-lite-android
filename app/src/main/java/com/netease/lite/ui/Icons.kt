@@ -185,12 +185,12 @@ object Icons {
     )
     val PlayerNext = playerIcon(
         "playerNext",
-        "M5 6l10.2 6L5 18z" to false,
+        "M5 6l12 6L5 18z" to false,
         "M15.2 6h2.3v12h-2.3z" to false,
     )
     val PlayerPrev = playerIcon(
         "playerPrev",
-        "M19 6L8.8 12 19 18z" to false,
+        "M19 6L7 12 19 18z" to false,
         "M6.5 6h2.3v12H6.5z" to false,
     )
     // 循环：圆角方框 C 形箭头，右上开口带小三角（官方截图 + 参考仓库同形）。
