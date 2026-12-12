@@ -158,9 +158,22 @@ fun NowPlayingPage(vm: AppViewModel) {
     val bgBottom by animateColorAsState(target.second, tween(600), label = "npBgBottom")
     val ctx = LocalContext.current
 
+    // 背景渐变的停靠点对齐封面几何（2026-12-12 修接缝）：封面顶在 84dp、
+    // 高 54% 屏高，遮罩上下缘溶到纯 bgTop/bgBottom。若背景渐变按整屏
+    // 走，封面底边（屏高约六成处）背景还没走到 bgBottom，遮罩底边就比
+    // 下面背景深一截，亮封面下留一条横向接缝。让背景在封面顶边之前
+    // 保持 bgTop、到封面底边正好走完 bgBottom 并保持，两边严丝合缝。
+    val screenHDp = LocalConfiguration.current.screenHeightDp.toFloat()
+    val coverTopFrac = 84f / screenHDp
+    val coverBottomFrac = coverTopFrac + 0.54f
     Box(
         Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(bgTop, bgBottom)),
+            Brush.verticalGradient(
+                0f to bgTop,
+                coverTopFrac to bgTop,
+                coverBottomFrac to bgBottom,
+                1f to bgBottom,
+            ),
         ),
     ) {
         // ------------------------------------------------------ 壁纸层
