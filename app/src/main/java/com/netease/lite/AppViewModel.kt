@@ -708,6 +708,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // 每次启动静默查一次更新：有新版只弹提示、不强制（2026-12-12 Tanaka），
         // 没新版/查失败都不打扰。弹窗在 Shell 全局层，任意页面都能看到。
         checkUpdate(silent = true)
+        // 升级包用完就清：装完重启到新版时，cache/updates 里的旧包已无用，
+        // 不清会每版堆一个 ~11MB（2026-12-12 Tanaka 问）。同一次运行内
+        // 取消安装再回来复用的逻辑不受影响（清理只在启动时）。
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                java.io.File(getApplication<Application>().cacheDir, "updates")
+                    .listFiles()?.forEach { it.delete() }
+            }
+        }
         // 换源开关要在任何一次取流之前就位：`Unblock.enabled` 是进程级静态量，
         // 冷启动后默认 false，不能等用户进设置页点一下才生效（1.2.0）。
         com.netease.lite.api.Unblock.enabled = prefs.unblockVip
