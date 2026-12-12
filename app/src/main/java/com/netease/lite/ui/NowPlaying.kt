@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -69,6 +71,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -1078,7 +1082,29 @@ private fun SocialIcon(
     ) {
         Icon(
             icon, null, tint = tint,
-            modifier = Modifier.size(22.dp).align(Alignment.CenterStart),
+            modifier = Modifier.size(22.dp).align(Alignment.CenterStart)
+                // 苹果标式咬口（2026-12-12 Tanaka 对照官方）：有数字时
+                // 在图标右上角咬一个圆缺口，数字坐在缺口里。
+                .then(
+                    if (count.isNotEmpty()) {
+                        Modifier
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawCircle(
+                                    color = Color.Black,
+                                    radius = 8.dp.toPx(),
+                                    center = androidx.compose.ui.geometry.Offset(
+                                        size.width - 3.dp.toPx(),
+                                        2.dp.toPx(),
+                                    ),
+                                    blendMode = BlendMode.Clear,
+                                )
+                            }
+                    } else {
+                        Modifier
+                    },
+                ),
         )
         if (count.isNotEmpty()) {
             Text(
