@@ -171,29 +171,33 @@ private fun CommentInputBar(
             Spacer(Modifier.height(4.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextField(
+            androidx.compose.foundation.text.BasicTextField(
                 value = draft,
                 onValueChange = onDraft,
-                placeholder = {
-                    Text(
-                        if (replyTo != null) "回复 @${replyTo.nickname}" else "说点什么…",
-                        color = s.text3,
-                        fontSize = 13.sp,
-                    )
-                },
                 singleLine = true,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = s.bg2,
-                    unfocusedContainerColor = s.bg2,
-                    focusedTextColor = s.text0,
-                    unfocusedTextColor = s.text0,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = s.accent,
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    color = s.text0,
+                    fontSize = 13.sp,
                 ),
-                shape = RoundedCornerShape(20.dp),
-                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                modifier = Modifier.weight(1f).height(46.dp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(s.accent),
+                modifier = Modifier.weight(1f),
+                decorationBox = { inner ->
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(s.bg2)
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                    ) {
+                        if (draft.isEmpty()) {
+                            Text(
+                                if (replyTo != null) "回复 @${replyTo.nickname}" else "说点什么…",
+                                color = s.text3,
+                                fontSize = 13.sp,
+                            )
+                        }
+                        inner()
+                    }
+                },
             )
             Spacer(Modifier.width(8.dp))
             val canSend = draft.isNotBlank() && !sending

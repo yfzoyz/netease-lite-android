@@ -36,6 +36,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -230,7 +233,12 @@ fun AppShell(vm: AppViewModel) {
                     if (vm.route == Route.NowPlaying) {
                         Modifier
                     } else {
-                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                        // 不用 safeDrawing：它含键盘高度，窗口本身又会
+                        // 随键盘缩小，键盘高度被算两次，评论页点输入时
+                        // 中间空出一大截（2026-12-12 Tanaka 截图）。
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.systemBars.union(WindowInsets.displayCutout),
+                        )
                     },
                 ),
         ) {
