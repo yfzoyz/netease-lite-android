@@ -705,24 +705,28 @@ private fun TopBar(vm: AppViewModel) {
         // 顶栏再放一颗返回箭头等于让用户在两套返回逻辑之间做选择。
         // 省下来的横向空间给标题，长歌单名能多显示四五个字。
         if (vm.route == Route.Search) {
-            // 搜索输入框直接放标题栏（2026-12-12 Tanaka）：标题行就是输入行，
-            // 下面不再单独一行。样式用系统统一格式（描边框+皮肤圆角）。
+            // 标题栏：前面「搜索」两字、中间输入框、放大镜回原位（右上角，
+            // 点它提交）（2026-12-12 Tanaka）。
             val kb = LocalSoftwareKeyboardController.current
+            Text(
+                "搜索",
+                color = s.text0,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(12.dp))
             OutlinedTextField(
                 value = vm.searchInput,
                 onValueChange = { vm.searchInput = it },
                 singleLine = true,
                 placeholder = { Text("搜索音乐", fontSize = 14.sp) },
-                leadingIcon = { androidx.compose.material3.Icon(Icons.Search, null, tint = s.text3, modifier = Modifier.size(19.dp)) },
                 shape = RoundedCornerShape(s.radius.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { vm.submitSearch(); kb?.hide() }),
                 modifier = Modifier.weight(1f).height(44.dp),
             )
-            Spacer(Modifier.width(4.dp))
-            TextButton(onClick = { vm.submitSearch(); kb?.hide() }) {
-                Text("搜索", color = s.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            }
+            IconButton(Icons.Search, s.text1, { vm.submitSearch(); kb?.hide() })
         } else {
             Text(
                 titleOf(vm.route),
