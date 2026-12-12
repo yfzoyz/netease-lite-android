@@ -451,81 +451,37 @@ object Endpoints {
 
     /**
      * 一首歌的红心数 + 评论数（2026-12-12，播放页官方同款「17w+ / 999+」）。
-     * 接口 `weapi/resource/commentInfo/list` 空体调用，回 `data[]` 里
-     * 按 threadId `R_SO_4_<id>` 挑 `likedCount / commentCount`。
-     * 评论数另有评论列表接口兜底。失败回 (0, 0)，界面不画数字。
+     *
+     * 评论数走明文 GET `resource/commentInfo/list`，参数
+     * `resourceIds=[<id>]&resourceType=4`（4=歌曲，threadId 前缀 R_SO_4_；
+     * 0 歌单 / 1 电台 / 2 动态 / 3 专辑）。2026-12-12 登录态实测：
+     * 传 threadIds 一律 400，之前几版红心/评论拿不到就是这个原因，
+     * 与登录态、csrf、客户端 Cookie 都无关。
+     *
+     * 红心数（官方播放页那个 200w+ 量级的收藏人数）不在这个接口里：
+     * 它的 likedCount 是评论串点赞（晴天 353、Dancing with my phone 0），
+     * 不是收藏数。歌曲详情、评论列表、song/detail/dynamic（不存在）、
+     * 一批 eapi 候选路径都实测过，没有。找到真来源前红心回 0、
+     * 界面不画数字，不拿 likedCount 冒充。
+     * 评论数另有评论列表接口 total 兜底。
      */
-    /** 临时诊断（2026-12-12 红心数）：最近一次 songSocial 的回包形态。 */
-    var socialDiag: String = ""
-
     suspend fun songSocial(id: Long): Pair<Long, Long> {
-        // 2026-12-12 修 (红心一直是 0, 评论靠兜底才有数):
-        // 前两版只认 data 数组 + 按 threadId 挑, 但回包 data 也可能是
-        // 以 threadId 为键的对象, 或者根本没这首歌。两种形态都认,
-        // 字符串和数组两种传参各试一次, 哪次拿到 liked 就用哪次。
-        val tid = "R_SO_4_$id"
-        // 2026-12-12 再修: 前三版都走 music.163.com, 回包没这首歌。
-        // Go 实现 (chaunsin) 调的是 interface.music.163.com, 改走它,
-        // 空体优先 (Go 就是空体调用), 再试字符串/数组两种传参。
-        // 临时诊断：每种传参记下 code / data 形态 / 有没有这首歌，
-        // 外加登录态。红心没拿到时 AppViewModel 弹一次给 Tanaka 看。
-        // 2026-12-12 诊断结论：登录态在、Cookie 头也在，三种传参全 400。
-        // Go 实现的 ReqCommon 把 csrf_token 序列化进加密 body 里，
-        // 我们只拼在 URL 后面——其他 weapi 接口不挑，这个可能就挑这个。
-        // 三种传参都把 csrf_token 放进 body 再试。
-        val csrf = CookieJar.csrf
-        val diag = StringBuilder()
-        for (body in listOf(
-            JSONObject().put("csrf_token", csrf),
-            JSONObject().put("threadIds", "[\"$tid\"]").put("csrf_token", csrf),
-            JSONObject().put("threadIds", JSONArray().put(tid)).put("csrf_token", csrf),
-        )) {
-            val j = Client.tryPostInterface("/resource/commentInfo/list", body)
-            val arr = j.optJSONArray("data")
-            val obj = j.optJSONObject("data")
-            val shape = when {
-                arr != null -> "arr${arr.length()}"
-                obj != null -> "obj${obj.length()}"
-                else -> "none"
-            }
-            val hit = arr?.let { a ->
-                (0 until a.length()).any {
-                    a.optJSONObject(it)?.optString("threadId") == tid
-                }
-            } == true || obj?.has(tid) == true
-            diag.append("${j.optInt("code", -1)}/$shape/${if (hit) 1 else 0} ")
-            val (liked, comments) = parseSocial(j, tid)
-            if (liked > 0 || comments > 0) return liked to
-                if (comments > 0) comments else comments("song", id, 1, 0).first.toLong()
-        }
-        socialDiag = diag.toString() +
-            "login=${if (CookieJar.isLoggedIn) 1 else 0} csrf=${if (CookieJar.csrf.isNotEmpty()) 1 else 0}"
-        // 评论数兜底: 评论列表接口的 total 是已验证的 (CommentsPage 就用它)。
-        return 0L to comments("song", id, 1, 0).first.toLong()
-    }
-
-    private fun parseSocial(j: JSONObject, tid: String): Pair<Long, Long> {
+        val j = Client.tryGet(
+            "/api/resource/commentInfo/list",
+            mapOf("resourceIds" to "[$id]", "resourceType" to 4),
+        )
         val arr = j.optJSONArray("data")
         if (arr != null) {
             for (k in 0 until arr.length()) {
                 val d = arr.optJSONObject(k) ?: continue
-                if (d.optString("threadId").isEmpty() && arr.length() == 1 ||
-                    d.optString("threadId") == tid
-                ) return d.optLong("likedCount", 0) to d.optLong("commentCount", 0)
-            }
-            return 0L to 0L
-        }
-        val obj = j.optJSONObject("data") ?: return 0L to 0L
-        val d = obj.optJSONObject(tid)
-        if (d != null) return d.optLong("likedCount", 0) to d.optLong("commentCount", 0)
-        val keys = obj.keys()
-        while (keys.hasNext()) {
-            val v = obj.optJSONObject(keys.next()) ?: continue
-            if (v.optString("threadId") == tid) {
-                return v.optLong("likedCount", 0) to v.optLong("commentCount", 0)
+                if (d.optLong("resourceId") == id || arr.length() == 1) {
+                    val comments = d.optLong("commentCount", 0)
+                    if (comments > 0) return 0L to comments
+                    break
+                }
             }
         }
-        return 0L to 0L
+        return 0L to comments("song", id, 1, 0).first.toLong()
     }
 
     /** 评论的第一页。`type` 取 song / playlist / album / dj / mv。 */
