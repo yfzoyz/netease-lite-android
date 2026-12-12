@@ -57,10 +57,6 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_LYRICS, true)
         set(v) = sp.edit { putBoolean(K_LYRICS, v) }
 
-    /** 歌词下面显不显示翻译（2026-12-12，歌词面「译」字开关，默认开）。 */
-    var showTranslation: Boolean
-        get() = sp.getBoolean(K_SHOW_TRANS, true)
-        set(v) = sp.edit { putBoolean(K_SHOW_TRANS, v) }
 
     /** 歌词副行模式：false=译文，true=罗马音（官方「译/音」切换）。 */
     var lyricRoma: Boolean
@@ -381,7 +377,6 @@ class Prefs(context: Context) {
         private const val K_LAST_POS = "last_play_position"
         private const val K_LAST_AT = "last_play_at"
         private const val K_LYRICS = "show_lyrics"
-        private const val K_SHOW_TRANS = "show_translation"
         private const val K_LYRIC_ROMA = "lyric_roma"
         private const val K_LOCAL_TREE = "local_tree"
         private const val K_LOCAL_INDEX = "local_index"

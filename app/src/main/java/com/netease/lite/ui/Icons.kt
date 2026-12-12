@@ -277,8 +277,6 @@ object Icons {
 
     // 汉堡：桌面版没有这个图标（它的侧栏永远摊在左边），手机端要靠它把抽屉叫出来。
     val Menu = icon("menu", "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z")
-    val Pause = icon("pause", "M6 19h4V5H6v14zm8-14v14h4V5h-4z")
-    val Previous = icon("previous", "M6 6h2v12H6zm3.5 6l8.5 6V6z")
     /** 队列：官方摆法，左上小三角 + 右边横线 + 下面两条长线。 */
     val Queue = icon("queue", "M3 4.5l6 3-6 3zM12 6.5h9v2h-9zM3 12.5h18v2H3zM3 18.5h18v2H3z")
     // 「最近播放」原来错用了 Comment（对话气泡）—— 侧栏里那个气泡图标怎么看都是

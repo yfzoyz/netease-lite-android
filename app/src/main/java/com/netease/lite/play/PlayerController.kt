@@ -17,8 +17,6 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.netease.lite.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * 界面与 [PlaybackService] 之间的桥。
