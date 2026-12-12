@@ -213,6 +213,13 @@ fun NowPlayingPage(vm: AppViewModel) {
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
+                                // 放大 6% 把原图自带的白边推出画面外
+                                // （2026-12-12 Tanaka 发现：原图有白边
+                                // 就出接痕，白边在渐隐带里会显成一条）。
+                                .graphicsLayer {
+                                    scaleX = 1.06f
+                                    scaleY = 1.06f
+                                }
                                 // 图片本身上下渐隐（2026-12-12 Tanaka：
                                 // 还是有接痕）。原来是盖一层底色遮罩，
                                 // 遮罩色和背景色在封面底边对不齐就留
