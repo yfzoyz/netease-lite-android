@@ -252,7 +252,7 @@ private fun c(hex: Long) = Color(0xFF000000 or hex)
 /** 经典黑 —— 对应 `styles.css` 的 `:root`。 */
 val SkinClassic = SkinColors(
     id = "classic",
-    name = "经典黑",
+    name = "红黑",
     desc = "深色、紧凑、原汁原味的客户端观感",
     swatch = c(0xEC4141) to c(0x16161A),
     accent = c(0xEC4141),
@@ -296,12 +296,12 @@ val SkinClassic = SkinColors(
  */
 val SkinLight = SkinColors(
     id = "light",
-    name = "现代白",
-    desc = "白底、细线、平面化的极简界面",
-    swatch = c(0x2B63F0) to c(0xFFFFFF),
-    accent = c(0x2B63F0),
-    accentSoft = Color(0x1A2B63F0),
-    accentHi = c(0x1D5BD6),
+    name = "红白",
+    desc = "白底红强调、细线、平面化的极简界面",
+    swatch = c(0xEC4141) to c(0xFFFFFF),
+    accent = c(0xEC4141),
+    accentSoft = Color(0x1AEC4141),
+    accentHi = c(0xD93636),
     bg0 = c(0xFFFFFF),
     bg1 = c(0xF7F8FA),
     bg2 = c(0xFFFFFF),
@@ -325,194 +325,21 @@ val SkinLight = SkinColors(
     // 关键是「淡」—— 桌面白皮这块几乎是白纸上一层薄雾，重一点整页就脏了。
     style = SkinStyle(
         vip = VipStyle(
-            fill = Color(0xFF2B63F0),
+            fill = Color(0xFFEC4141),
             text = Color.White,
             border = null,
             radius = 4,
         ),
         hero = HeroStyle(
-            colors = listOf(Color(0x122B63F0), Color(0x042B63F0)),
+            colors = listOf(Color(0x12EC4141), Color(0x04EC4141)),
             stops = listOf(0f, 0.62f),
             border = Color(0x14111111),
         ),
     ),
 )
 
-/** 瑞士风：纸白底、黑字、红色细线，全部直角。 */
-val SkinSwiss = SkinColors(
-    id = "swiss",
-    name = "瑞士风",
-    desc = "纸白底、黑字、红色细线，国际主义排版",
-    swatch = c(0xE93B1A) to c(0xF5F2EB),
-    accent = c(0xD63412),
-    accentSoft = Color(0x1AD63412),
-    accentHi = c(0xB02809),
-    bg0 = c(0xF5F2EB),
-    bg1 = c(0xEFECE4),
-    bg2 = c(0xFBF9F4),
-    bg3 = c(0xE9E4D8),
-    bg4 = c(0xDED8C9),
-    bgHover = Color(0x0D111111),
-    bgActive = Color(0x17111111),
-    text0 = c(0x111111),
-    text1 = c(0x3C3C3C),
-    text2 = c(0x555555),
-    text3 = c(0x5F5F5F),
-    line = Color(0x1A111111),
-    line2 = Color(0x38111111),
-    radius = 2,
-    radiusLg = 2,
-    dark = false,
-    // 瑞士风：两根红线（顶栏底边、迷你条顶边）+ 红线选中标记 + 矩形按钮 +
-    // 平涂 VIP 标签。桌面版这四项写在 skins.css 的 900-1300 行。
-    // VIP 那一项是**已经定稿**的一支（用户 m00932 第⑪点点名不动它）：
-    // 平涂强调红 + 纸白字 + 直角，不带任何金色装饰。
-    style = SkinStyle(
-        stripe = 2,
-        marker = SkinStyle.Marker.Bar,
-        markerWidth = 3,
-        button = SkinStyle.Button.Rect,
-        vip = VipStyle(
-            fill = Color(0xFFD63412),
-            text = Color(0xFFF5F2EB),
-            border = null,
-            radius = 0,
-        ),
-        // 大框框照桌面 `skins.css:1215`：**去掉色块**，只留纸面 `--bg-3` +
-        // 一根发丝线 + 左边 4px 红杠（`box-shadow: inset 4px 0 0 accent`）。
-        // 这一款的语言是「线条与留白」，一块带色的底会立刻显得不像瑞士风。
-        hero = HeroStyle(
-            colors = listOf(Color(0xFFE9E4D8)),
-            border = Color(0x1A111111),
-            leftBar = Color(0xFFD63412),
-        ),
-    ),
-)
-
-/** 落日余晖：暖褐黑底、夕照橙金。 */
-val SkinSunset = SkinColors(
-    id = "sunset",
-    name = "落日余晖",
-    desc = "暖褐黑底、夕照橙金，地平线上一轮落日",
-    swatch = c(0xEF8A5C) to c(0x121010),
-    accent = c(0xBD5730),
-    accentSoft = Color(0x33BD5730),
-    accentHi = c(0xEF8A5C),
-    bg0 = c(0x121010),
-    bg1 = c(0x1B1715),
-    bg2 = c(0x241E1A),
-    bg3 = c(0x2E2620),
-    bg4 = c(0x3A2F26),
-    bgHover = Color(0x0EFFFFFF),
-    bgActive = Color(0x18FFFFFF),
-    text0 = c(0xF2E9DF),
-    text1 = c(0xC9B9A9),
-    text2 = c(0xAB9B83),
-    text3 = c(0x968A7B),
-    line = Color(0x14F2E9DF),
-    line2 = Color(0x26F2E9DF),
-    radius = 8,
-    radiusLg = 12,
-    dark = true,
-    // 落日余晖：没有边框带、没有矩形，只有「发光」——
-    // 播放键与卡片播放键周围一圈橙色光晕（桌面版用 box-shadow 做的），
-    // 当前句歌词也是（桌面的 `0 0 22px rgba(accent, .55)`），VIP 标识同样带一点，
-    // 因为「发光」是这一款唯一的形态语言。
-    style = SkinStyle(
-        glow = 12,
-        lyricGlow = Color(0x8CEF8A5C),
-        vip = VipStyle(
-            fill = Color(0xFFEF8A5C),
-            fillTo = Color(0xFFD9952E),
-            text = Color(0xFF2A1608),
-            border = null,
-            glow = 6,
-        ),
-        // 大框框照桌面 `skins.css:1416`：「夕照斜打进画面」—— 横向渐变
-        // （橙 22% → 4% → 透明）**叠在** `--bg-3` 暖褐底上，加一道 28% 的橙边
-        // 和左边 4px 橙杠。桌面是 90°，不是另外两款的 120°。
-        hero = HeroStyle(
-            colors = listOf(Color(0x38BD5730), Color(0x0ABD5730), Color(0x00000000)),
-            base = Color(0xFF2E2620),
-            stops = listOf(0f, 0.62f, 1f),
-            angleIsDiagonal = false,
-            border = Color(0x47BD5730),
-            leftBar = Color(0xFFEF8A5C),
-        ),
-    ),
-)
-
-/**
- * 街机风：奶油底、糖果色块、2px 黑描边与硬投影。
- *
- * `accentHi` 在 skins.css 里是 `#111111` 而不是更亮的黄 —— 因为这一款几乎所有
- * 强调色元素都带墨黑描边，「加深」在这里的语义是「更黑」。
- */
-val SkinArcade = SkinColors(
-    id = "arcade",
-    name = "街机风",
-    desc = "奶油底、糖果色块、2px 黑描边与硬投影",
-    swatch = c(0xF6D467) to c(0xF7F8F3),
-    accent = c(0xF6D467),
-    accentSoft = Color(0x6BF6D467),
-    accentHi = c(0x111111),
-    bg0 = c(0xF7F8F3),
-    bg1 = c(0xFFFFFF),
-    bg2 = c(0xFFFFFF),
-    bg3 = c(0xE6E7DE),
-    bg4 = c(0xDADCD0),
-    bgHover = Color(0x0F111111),
-    bgActive = Color(0x1A111111),
-    text0 = c(0x111111),
-    text1 = c(0x2B2B2B),
-    text2 = c(0x444444),
-    text3 = c(0x565656),
-    line = Color(0x24111111),
-    line2 = Color(0x47111111),
-    radius = 0,
-    radiusLg = 0,
-    dark = false,
-    stroke = 2,
-    hardShadow = 4,
-    onAccent = c(0x111111),
-    // 街机风：3px 墨黑边框带 + 墨黑左侧杠的选中标记 + 矩形按钮 +
-    // 侧栏整体描边 + 正在播放的行换成实心小方块。桌面版在 skins.css 的 1656-2400 行。
-    // VIP 标识走这一款自己的语法：糖果黄底 + 墨字 + 墨黑描边 + 2dp 硬投影，
-    // 跟卡片、按钮、头像用的是同一套「贴纸」画法（直角、粗描边、硬投影）。
-    // 它没有 lyricGlow —— 浅色底上白光只会把墨字糊掉，桌面端这里写的也是 none。
-    style = SkinStyle(
-        stripe = 3,
-        stripeColor = c(0x111111),
-        marker = SkinStyle.Marker.Bar,
-        markerWidth = 4,
-        panelBorder = true,
-        button = SkinStyle.Button.Rect,
-        squarePlayingDot = true,
-        vip = VipStyle(
-            fill = c(0xF6D467),
-            text = c(0x111111),
-            border = c(0x111111),
-            borderWidth = 2,
-            hardShadow = 2,
-            radius = 0,
-        ),
-        // 大框框照桌面 `skins.css:2086`：**薄荷绿 `#7ee2b7` 平涂**（不是黄色）+
-        // 2px 墨黑边 + 4px 硬投影，标题和说明一律墨黑，说明行 72% 不透明。
-        // 桌面这里刻意用装饰色而不是强调黄 —— 黄底上压黑字会显得整块在发光，
-        // 薄荷色块才是参考图里「一片安静的面」。
-        hero = HeroStyle(
-            colors = listOf(c(0x7EE2B7)),
-            border = c(0x111111),
-            borderWidth = 2,
-            hardShadow = 4,
-            titleColor = c(0x111111),
-            bodyColor = c(0x111111),
-            bodyAlpha = 0.72f,
-        ),
-    ),
-)
-
-val SKINS = listOf(SkinClassic, SkinLight, SkinSwiss, SkinSunset, SkinArcade)
+// 皮肤只保留红黑 + 红白两款（2026-12-12 Tanaka），旧皮肤 id 自动落回红黑。
+val SKINS = listOf(SkinClassic, SkinLight)
 
 fun skinById(id: String?): SkinColors = SKINS.firstOrNull { it.id == id } ?: SkinClassic
 
