@@ -16,7 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,33 +48,146 @@ import com.netease.lite.model.Comment
 fun CommentsPage(vm: AppViewModel, type: String, id: Long, name: String) {
     BackHandler(enabled = true) { vm.goBack() }
     val total = vm.commentsTotal
-    PageShell(
-        vm,
-        vm.commentsHot.isEmpty() && vm.commentsNew.isEmpty(),
-        "还没有评论",
-    ) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 20.dp),
-        ) {
-            item {
-                PageTitle("评论", "${name.ifEmpty { "评论" }} · 共 $total 条")
-            }
-            if (vm.commentsHot.isNotEmpty()) {
-                item { CommentGroupTitle("精彩评论", vm.commentsHot.size) }
-                items(vm.commentsHot.size) { i ->
-                    val c = vm.commentsHot[i]
-                    CommentRow(c, onClickUser = {
-                        if (c.userId > 0) vm.go(Route.User(c.userId, c.nickname))
-                    }, onLike = { want -> vm.likeComment(c, want, hot = true) })
+    // 发评论/回复（2026-12-12 Tanaka：评论只能看不能实际回复）。
+    var draft by remember { mutableStateOf("") }
+    var replyTo by remember { mutableStateOf<Comment?>(null) }
+    var sending by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            PageShell(
+                vm,
+                vm.commentsHot.isEmpty() && vm.commentsNew.isEmpty(),
+                "还没有评论",
+            ) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 20.dp),
+                ) {
+                    item {
+                        PageTitle("评论", "${name.ifEmpty { "评论" }} · 共 $total 条")
+                    }
+                    if (vm.commentsHot.isNotEmpty()) {
+                        item { CommentGroupTitle("精彩评论", vm.commentsHot.size) }
+                        items(vm.commentsHot.size) { i ->
+                            val c = vm.commentsHot[i]
+                            CommentRow(c, onClickUser = {
+                                if (c.userId > 0) vm.go(Route.User(c.userId, c.nickname))
+                            }, onLike = { want -> vm.likeComment(c, want, hot = true) },
+                                onReply = { replyTo = c })
+                        }
+                    }
+                    item { CommentGroupTitle("最新评论", vm.commentsNew.size) }
+                    items(vm.commentsNew.size) { i ->
+                        val c = vm.commentsNew[i]
+                        CommentRow(c, onClickUser = {
+                            if (c.userId > 0) vm.go(Route.User(c.userId, c.nickname))
+                        }, onLike = { want -> vm.likeComment(c, want, hot = false) },
+                            onReply = { replyTo = c })
+                    }
                 }
             }
-            item { CommentGroupTitle("最新评论", vm.commentsNew.size) }
-            items(vm.commentsNew.size) { i ->
-                val c = vm.commentsNew[i]
-                CommentRow(c, onClickUser = {
-                    if (c.userId > 0) vm.go(Route.User(c.userId, c.nickname))
-                }, onLike = { want -> vm.likeComment(c, want, hot = false) })
+        }
+        CommentInputBar(
+            draft = draft,
+            onDraft = { draft = it },
+            replyTo = replyTo,
+            onCancelReply = { replyTo = null },
+            sending = sending,
+            onSend = {
+                val text = draft.trim()
+                if (text.isNotEmpty() && !sending) {
+                    sending = true
+                    vm.postComment(type, id, text, replyTo) { ok ->
+                        sending = false
+                        if (ok) {
+                            draft = ""
+                            replyTo = null
+                        }
+                    }
+                }
+            },
+        )
+    }
+}
+
+/** 底部输入栏：写评论，或回复某条（带「回复 @昵称」提示，可取消）。 */
+@Composable
+private fun CommentInputBar(
+    draft: String,
+    onDraft: (String) -> Unit,
+    replyTo: Comment?,
+    onCancelReply: () -> Unit,
+    sending: Boolean,
+    onSend: () -> Unit,
+) {
+    val s = skin
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(s.bg1)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        if (replyTo != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "回复 @${replyTo.nickname}",
+                    color = s.text2,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    "取消",
+                    color = s.accent,
+                    fontSize = 11.5.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onCancelReply)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = draft,
+                onValueChange = onDraft,
+                placeholder = {
+                    Text(
+                        if (replyTo != null) "回复 @${replyTo.nickname}" else "说点什么…",
+                        color = s.text3,
+                        fontSize = 13.sp,
+                    )
+                },
+                singleLine = false,
+                maxLines = 3,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = s.bg2,
+                    unfocusedContainerColor = s.bg2,
+                    focusedTextColor = s.text0,
+                    unfocusedTextColor = s.text0,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = s.accent,
+                ),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            val canSend = draft.isNotBlank() && !sending
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (canSend) s.accent else s.bg2)
+                    .clickable(enabled = canSend, onClick = onSend)
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+            ) {
+                Text(
+                    if (sending) "发送中" else "发送",
+                    color = if (canSend) Color.White else s.text3,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
@@ -104,7 +224,7 @@ private fun CommentGroupTitle(text: String, n: Int) {
  * 正文不截断行数 —— 评论的价值就在完整那句话，截成两行再加个「展开」反而更啰嗦。
  */
 @Composable
-private fun CommentRow(c: Comment, onClickUser: () -> Unit, onLike: (Boolean) -> Unit) {
+private fun CommentRow(c: Comment, onClickUser: () -> Unit, onLike: (Boolean) -> Unit, onReply: () -> Unit = {}) {
     val s = skin
     Row(
         Modifier
@@ -183,6 +303,15 @@ private fun CommentRow(c: Comment, onClickUser: () -> Unit, onLike: (Boolean) ->
                             fontSize = 11.sp,
                         )
                     }
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onReply)
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                ) {
+                    Text("回复", color = s.text3, fontSize = 11.sp)
                 }
             }
         }

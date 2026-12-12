@@ -2247,6 +2247,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 发评论/回复：成功后重拉列表，新评论出现在最新评论里。 */
+    fun postComment(
+        type: String,
+        id: Long,
+        content: String,
+        replyTo: Comment?,
+        onDone: (Boolean) -> Unit,
+    ) = viewModelScope.launch {
+        val thread = threadPrefix(type) + id
+        val (ok, err) = runCatching {
+            Endpoints.commentAdd(thread, content, replyTo?.id ?: 0)
+        }.getOrDefault(false to "发送失败，请稍后再试")
+        if (ok) {
+            toast = if (replyTo != null) "回复成功" else "评论成功"
+            loadComments(type, id)
+        } else {
+            toast = err.ifEmpty { "发送失败，请稍后再试" }
+        }
+        onDone(ok)
+    }
+
     private fun threadPrefix(type: String): String = when (type) {
         "playlist" -> "A_PL_0_"
         "album" -> "R_AL_3_"

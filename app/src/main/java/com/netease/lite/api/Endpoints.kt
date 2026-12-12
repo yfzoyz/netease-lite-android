@@ -530,6 +530,32 @@ object Endpoints {
     }
 
     /** 评论点赞 / 取消。点赞与取消是两个不同路径。 */
+    /**
+     * 发评论 / 回复评论（2026-12-12 Tanaka：评论只能看不能回复）。
+     * 官方 weapi：新增走 /resource/comments/add，回复走
+     * /resource/comments/reply 并带被回复的 commentId。
+     * 回 (成功, 失败原因)。
+     */
+    suspend fun commentAdd(
+        threadId: String,
+        content: String,
+        replyToId: Long = 0,
+    ): Pair<Boolean, String> {
+        val body = JSONObject()
+            .put("threadId", threadId)
+            .put("content", content)
+        if (replyToId > 0) body.put("commentId", replyToId.toString())
+        val uri = if (replyToId > 0) "/resource/comments/reply" else "/resource/comments/add"
+        val j = Client.tryPost(uri, body)
+        val code = j.optInt("code", 500)
+        return if (code == 200) {
+            true to ""
+        } else {
+            false to j.optString("message").ifEmpty { j.optString("msg") }
+                .ifEmpty { "发送失败（$code）" }
+        }
+    }
+
     suspend fun commentLike(threadId: String, commentId: Long, like: Boolean = true): Boolean {
         val uri = if (like) "/v1/comment/like" else "/v1/comment/unlike"
         val j = Client.tryPost(uri, JSONObject().put("threadId", threadId).put("commentId", commentId.toString()).put("type", if (like) 0 else 1))
