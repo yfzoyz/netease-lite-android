@@ -355,17 +355,18 @@ private fun CommentRow(
                         .padding(horizontal = 2.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.width(18.dp).height(1.dp).background(s.line))
-                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.width(22.dp).height(1.dp).background(s.text3))
+                    Spacer(Modifier.width(10.dp))
                     Text(
                         if (floorOpen) "收起回复" else "展开${c.replyCount}条回复",
                         color = s.accent,
                         fontSize = 12.sp,
                     )
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        if (floorOpen) " ∧" else " ∨",
+                        if (floorOpen) "⌃" else "⌄",
                         color = s.accent,
-                        fontSize = 12.sp,
+                        fontSize = 16.sp,
                     )
                 }
                 if (floorOpen) {
