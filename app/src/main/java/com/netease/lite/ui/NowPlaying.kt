@@ -366,13 +366,15 @@ fun NowPlayingPage(vm: AppViewModel) {
                         Spacer(Modifier.height(5.dp))
                         // 歌手 / 专辑仍可点（旧版第⑩⑬点），只是换成白字。
                         val firstArtist = song.artists.firstOrNull { it.id > 0 }
-                        // 歌手名过长滚动
-                        // （NameMarquee 只在真溢出时滚，短名不动）。
+                        // 歌手名小字不滚动（2026-12-12 Tanaka 定），
+                        // 过长省略号；滚动的只有大字歌名。
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            NameMarquee(
+                            Text(
                                 song.artistText,
                                 color = Color.White.copy(alpha = 0.78f),
                                 fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false).then(
                                     if (firstArtist != null) {
                                         Modifier.clip(RoundedCornerShape(999.dp))
