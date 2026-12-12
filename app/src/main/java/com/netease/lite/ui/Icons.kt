@@ -143,6 +143,72 @@ object Icons {
             strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
     }.build()
+    // ------------------------------------------------ 播放页图标（参考项目风格）
+    // 2026-12-12 Tanaka：播放页所有图标参考 AIYO77/flutter_cloud_music
+    // （高度还原官方）。只照它的形状/线宽/比例自己画矢量，不拷素材：
+    // 播放/暂停是细圈 + 小三角/双竖条，上下首是空心三角 + 竖线，
+    // 循环是圆角 C 形箭头，随机是双曲线交叉。
+    private fun playerIcon(
+        name: String,
+        vararg paths: Pair<String, Boolean>, // 路径 to 是否描边（false=填充）
+    ): ImageVector = ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        for ((d, stroke) in paths) {
+            addPath(
+                pathData = PathParser().parsePathString(d).toNodes(),
+                fill = if (stroke) null else SolidColor(Color.Black),
+                stroke = if (stroke) SolidColor(Color.Black) else null,
+                strokeLineWidth = 1.5f,
+                strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+            )
+        }
+    }.build()
+
+    val PlayerPlay = playerIcon(
+        "playerPlay",
+        "M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z" to true,
+        "M10 8.3l6.2 3.7L10 15.7z" to false,
+    )
+    val PlayerPause = playerIcon(
+        "playerPause",
+        "M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z" to true,
+        "M9.4 8.4h1.9v7.2H9.4zM12.7 8.4h1.9v7.2h-1.9z" to false,
+    )
+    val PlayerNext = playerIcon(
+        "playerNext",
+        "M6 5.8l8.4 6.2L6 18.2z" to true,
+        "M17.8 5.8v12.4" to true,
+    )
+    val PlayerPrev = playerIcon(
+        "playerPrev",
+        "M18 5.8l-8.4 6.2 8.4 6.2z" to true,
+        "M6.2 5.8v12.4" to true,
+    )
+    val PlayerLoop = playerIcon(
+        "playerLoop",
+        "M20.2 12a8.2 8.2 0 1 1-2.4-5.8" to true,
+        "M15.2 3.2l4.8 3-4.8 3z" to false,
+    )
+    val PlayerLoopOne = playerIcon(
+        "playerLoopOne",
+        "M20.2 12a8.2 8.2 0 1 1-2.4-5.8" to true,
+        "M15.2 3.2l4.8 3-4.8 3z" to false,
+        "M10.8 9.8l1.7-1.3v7" to true,
+    )
+    val PlayerShuffle = playerIcon(
+        "playerShuffle",
+        "M3.8 6.2c5.2 0 6.8 11.6 12 11.6" to true,
+        "M3.8 17.8c5.2 0 6.8-11.6 12-11.6" to true,
+        "M15.4 3.7l4.4 2.5-4.4 2.5z" to false,
+        "M15.4 15.3l4.4 2.5-4.4 2.5z" to false,
+    )
+
     val Album = icon("album", "M12 2a10 10 0 100 20 10 10 0 000-20zm0 13a3 3 0 110-6 3 3 0 010 6z")
     val Artist = icon("artist", "M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-5 0-9 2.7-9 6v2h18v-2c0-3.3-4-6-9-6z")
     val Copy = icon("copy", "M8 3h9v2H8zm-3 3h12v15H5zm2 2v11h8V8z")

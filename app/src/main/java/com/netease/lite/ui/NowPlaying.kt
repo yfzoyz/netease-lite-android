@@ -565,9 +565,10 @@ fun NowPlayingPage(vm: AppViewModel) {
 
             Spacer(Modifier.height(10.dp))
 
-            // -------------------------------------------------- 控制键（官方形态）
-            // 纯白图标，播放键不要红圆：暂停就是两根竖条、播放一个大三角，
-            // 上一首/下一首小一号，模式与队列再小一号并略透。
+            // -------------------------------------------------- 控制键（参考项目形态）
+            // 2026-12-12 Tanaka：播放页所有图标参考 flutter_cloud_music：
+            // 播放/暂停细圈 + 小三角/双竖条，上下首空心三角 + 竖线，
+            // 循环圆角 C 形箭头，随机双曲线交叉，队列小三角 + 横线。
             // 模式档位靠顶部胶囊 + 图标形状认，不再靠强调色 —— 壁纸颜色每首歌
             // 都变，红图标压在红封面上直接消失。
             Row(
@@ -577,10 +578,10 @@ fun NowPlayingPage(vm: AppViewModel) {
             ) {
                 val nmode = Playback.normalize(vm.player.repeatMode)
                 val repeatIcon = when (nmode) {
-                    Playback.REPEAT_ONE -> Icons.RepeatOne
-                    Playback.SHUFFLE -> Icons.Shuffle
+                    Playback.REPEAT_ONE -> Icons.PlayerLoopOne
+                    Playback.SHUFFLE -> Icons.PlayerShuffle
                     Playback.HEART -> Icons.HeartMode
-                    else -> Icons.RepeatOff
+                    else -> Icons.PlayerLoop
                 }
                 IconButton(
                     repeatIcon,
@@ -589,19 +590,19 @@ fun NowPlayingPage(vm: AppViewModel) {
                     size = 25.dp,
                     contentDescription = Playback.repeatLabel(nmode),
                 )
-                IconButton(Icons.Previous, Color.White, { vm.previous() }, size = 38.dp)
+                IconButton(Icons.PlayerPrev, Color.White, { vm.previous() }, size = 34.dp)
                 Box(
                     Modifier.size(72.dp).clip(RoundedCornerShape(50)).clickable { vm.toggle() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        if (isPlaying) Icons.Pause else Icons.Play,
+                        if (isPlaying) Icons.PlayerPause else Icons.PlayerPlay,
                         contentDescription = if (isPlaying) "暂停" else "播放",
                         tint = Color.White,
-                        modifier = Modifier.size(54.dp),
+                        modifier = Modifier.size(62.dp),
                     )
                 }
-                IconButton(Icons.Next, Color.White, { vm.next() }, size = 38.dp)
+                IconButton(Icons.PlayerNext, Color.White, { vm.next() }, size = 34.dp)
                 IconButton(
                     Icons.Queue,
                     Color.White.copy(alpha = 0.9f),
