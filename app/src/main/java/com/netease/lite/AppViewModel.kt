@@ -578,6 +578,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var searchKeyword: String by mutableStateOf("")
         private set
 
+    /** 搜索输入框的文字：输入框在标题栏里（Shell），状态放这里两边共用。 */
+    var searchInput: String by mutableStateOf("")
+
+    fun submitSearch() {
+        if (searchInput.isNotBlank()) search(searchInput, searchType)
+    }
+
     /** 各路由的数据。用 map 而不是给每个路由一个字段 —— 路由有十来个。 */
     val dailySongs = mutableStateListOf<Song>()
     val recommend = mutableStateListOf<Playlist>()

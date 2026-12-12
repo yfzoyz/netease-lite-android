@@ -14,7 +14,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -701,16 +704,35 @@ private fun TopBar(vm: AppViewModel) {
         // 返回交给系统返回键 / 返回手势 —— 两者在 Android 上是同一件事，
         // 顶栏再放一颗返回箭头等于让用户在两套返回逻辑之间做选择。
         // 省下来的横向空间给标题，长歌单名能多显示四五个字。
-        Text(
-            titleOf(vm.route),
-            color = s.text0,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (vm.route != Route.Search) {
+        if (vm.route == Route.Search) {
+            // 搜索输入框直接放标题栏（2026-12-12 Tanaka）：标题行就是输入行，
+            // 下面不再单独一行。样式用系统统一格式（描边框+皮肤圆角）。
+            val kb = LocalSoftwareKeyboardController.current
+            OutlinedTextField(
+                value = vm.searchInput,
+                onValueChange = { vm.searchInput = it },
+                singleLine = true,
+                placeholder = { Text("搜索音乐", fontSize = 14.sp) },
+                leadingIcon = { androidx.compose.material3.Icon(Icons.Search, null, tint = s.text3, modifier = Modifier.size(19.dp)) },
+                shape = RoundedCornerShape(s.radius.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { vm.submitSearch(); kb?.hide() }),
+                modifier = Modifier.weight(1f).height(44.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+            TextButton(onClick = { vm.submitSearch(); kb?.hide() }) {
+                Text("搜索", color = s.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+        } else {
+            Text(
+                titleOf(vm.route),
+                color = s.text0,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             IconButton(Icons.Search, s.text1, { vm.go(Route.Search) })
         }
         // 第⑤点：顶栏那颗齿轮删掉了。设置是低频入口，占着顶栏最右这个位置

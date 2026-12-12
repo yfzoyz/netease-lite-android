@@ -1869,58 +1869,11 @@ private fun AboutSettings(vm: AppViewModel) {
 
 @Composable
 fun SearchPage(vm: AppViewModel) {
-    var kw by remember { mutableStateOf(vm.searchKeyword) }
+    val kw = vm.searchInput
     // tab 用服务端的 type 编号：1 单曲 / 1000 歌单 / 100 歌手 / 10 专辑 / 1002 用户。
     // 桌面版搜索页也是这几栏，编号直接对着接口，省掉一层映射。
     var tab by remember { mutableStateOf(vm.searchType) }
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val req = remember { FocusRequester() }
-            // 用户 m15635 第⑤点：软键盘上的「搜索 / 回车」键要能直接搜。
-            // 原来只有右边那颗「搜索」按钮，用户习惯性按回车时什么都没发生。
-            // imeAction=Search 把右下角键换成放大镜，onSearch 走同一条 vm.search。
-            val kb = LocalSoftwareKeyboardController.current
-            fun submit() {
-                if (kw.isNotBlank()) {
-                    vm.search(kw, tab)
-                    kb?.hide()
-                }
-            }
-            // 搜索不用胶囊造型，与其它页系统统一格式（2026-12-12 Tanaka 纠正）：
-            // 普通描边输入框（皮肤圆角）+ 右侧文字按钮。
-            OutlinedTextField(
-                value = kw,
-                onValueChange = { kw = it },
-                singleLine = true,
-                placeholder = { Text("搜索音乐", fontSize = 14.sp) },
-                leadingIcon = { Icon(Icons.Search, null, tint = skin.text3, modifier = Modifier.size(19.dp)) },
-                shape = RoundedCornerShape(skin.radius.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { submit() }),
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(req)
-                    .onKeyEvent { e ->
-                        if (e.type == KeyEventType.KeyDown &&
-                            (e.key == Key.Enter || e.key == Key.NumPadEnter)
-                        ) {
-                            submit()
-                            true
-                        } else {
-                            false
-                        }
-                    },
-            )
-            Spacer(Modifier.width(4.dp))
-            TextButton(onClick = { submit() }) {
-                Text("搜索", color = skin.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
         Row(
             Modifier
                 .padding(horizontal = 12.dp, vertical = 2.dp)
@@ -1937,6 +1890,7 @@ fun SearchPage(vm: AppViewModel) {
                         indication = null,
                     ) {
                         tab = t
+                        vm.searchType = t
                         if (kw.isNotBlank()) vm.search(kw, t)
                     },
                 ) {
