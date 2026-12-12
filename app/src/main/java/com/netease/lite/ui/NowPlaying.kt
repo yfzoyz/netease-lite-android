@@ -362,8 +362,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         Spacer(Modifier.height(5.dp))
                         // 歌手 / 专辑仍可点（旧版第⑩⑬点），只是换成白字。
                         val firstArtist = song.artists.firstOrNull { it.id > 0 }
-                        // 歌手名与红心/评论同一行（2026-12-12 Tanaka 定）：
-                        // 歌手名在左、红心和评论在右。歌手名过长滚动
+                        // 歌手名过长滚动
                         // （NameMarquee 只在真溢出时滚，短名不动）。
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             NameMarquee(
@@ -403,24 +402,26 @@ fun NowPlayingPage(vm: AppViewModel) {
                                     ),
                                 )
                             }
-                            Spacer(Modifier.width(10.dp))
-                            SocialIcon(
-                                if (liked) Icons.HeartFilled else Icons.HeartOutline,
-                                if (liked) Color(0xFFEC4141) else Color.White,
-                                socialCount(vm.songLikedCount),
-                                { vm.toggleLike(song) },
-                                "喜欢",
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            SocialIcon(
-                                Icons.Comment,
-                                Color.White.copy(alpha = 0.9f),
-                                socialCount(vm.songCommentCount),
-                                { vm.go(Route.Comments("song", song.id, song.name)) },
-                                "评论",
-                            )
                         }
                     }
+                    // 红心/评论贴右、与歌名+歌手两行居中对齐（2026-12-12
+                    // Tanaka 对照官方截图定的摆放）。
+                    Spacer(Modifier.width(10.dp))
+                    SocialIcon(
+                        if (liked) Icons.HeartFilled else Icons.HeartOutline,
+                        if (liked) Color(0xFFEC4141) else Color.White,
+                        socialCount(vm.songLikedCount),
+                        { vm.toggleLike(song) },
+                        "喜欢",
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    SocialIcon(
+                        Icons.Comment,
+                        Color.White.copy(alpha = 0.9f),
+                        socialCount(vm.songCommentCount),
+                        { vm.go(Route.Comments("song", song.id, song.name)) },
+                        "评论",
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
             }
