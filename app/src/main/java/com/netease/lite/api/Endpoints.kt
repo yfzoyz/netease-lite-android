@@ -469,11 +469,16 @@ object Endpoints {
         // 空体优先 (Go 就是空体调用), 再试字符串/数组两种传参。
         // 临时诊断：每种传参记下 code / data 形态 / 有没有这首歌，
         // 外加登录态。红心没拿到时 AppViewModel 弹一次给 Tanaka 看。
+        // 2026-12-12 诊断结论：登录态在、Cookie 头也在，三种传参全 400。
+        // Go 实现的 ReqCommon 把 csrf_token 序列化进加密 body 里，
+        // 我们只拼在 URL 后面——其他 weapi 接口不挑，这个可能就挑这个。
+        // 三种传参都把 csrf_token 放进 body 再试。
+        val csrf = CookieJar.csrf
         val diag = StringBuilder()
         for (body in listOf(
-            JSONObject(),
-            JSONObject().put("threadIds", "[\"$tid\"]"),
-            JSONObject().put("threadIds", JSONArray().put(tid)),
+            JSONObject().put("csrf_token", csrf),
+            JSONObject().put("threadIds", "[\"$tid\"]").put("csrf_token", csrf),
+            JSONObject().put("threadIds", JSONArray().put(tid)).put("csrf_token", csrf),
         )) {
             val j = Client.tryPostInterface("/resource/commentInfo/list", body)
             val arr = j.optJSONArray("data")
@@ -488,7 +493,7 @@ object Endpoints {
                     a.optJSONObject(it)?.optString("threadId") == tid
                 }
             } == true || obj?.has(tid) == true
-            diag.append("code=${j.optInt("code", -1)} data=$shape tid=${if (hit) 1 else 0}; ")
+            diag.append("${j.optInt("code", -1)}/$shape/${if (hit) 1 else 0} ")
             val (liked, comments) = parseSocial(j, tid)
             if (liked > 0 || comments > 0) return liked to
                 if (comments > 0) comments else comments("song", id, 1, 0).first.toLong()
