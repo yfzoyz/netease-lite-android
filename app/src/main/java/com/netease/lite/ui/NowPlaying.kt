@@ -1067,12 +1067,11 @@ private fun SocialIcon(
     onClick: () -> Unit,
     contentDescription: String,
 ) {
-    // 2026-12-12 Tanaka, 对照官方截图 (That's sad): 数字是小字挂在
-    // 图标右上方, 不压图标、不套椭圆底（椭圆底那版做出来一看就不是官方，
-    // 已拿掉）。盒子给够 52dp 宽，图标贴左、数字贴右上角，999+ 也盖不住。
+    // 2026-12-12 Tanaka 对照官方截图定：数字小字叠在图标右上角，
+    // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
     // 数字颜色跟图标走：喜欢了是红，没喜欢是白。
     Box(
-        Modifier.size(width = 52.dp, height = 38.dp).clickable(
+        Modifier.size(width = 46.dp, height = 38.dp).clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) { onClick() },
@@ -1086,7 +1085,7 @@ private fun SocialIcon(
                 count,
                 color = tint,
                 fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.TopEnd).offset(y = 2.dp),
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 17.dp, y = 3.dp),
             )
         }
     }
