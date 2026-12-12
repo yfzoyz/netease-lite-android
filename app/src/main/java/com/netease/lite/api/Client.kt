@@ -152,6 +152,8 @@ object Client {
 
     /**
      * weapi 加密 POST 到 interface.music.163.com（2026-12-12 红心数）：
+     * 注意 URL 里的 csrf_token 必须是真值插值——2026-12-12 诊断发现
+     * 这里曾被写成字面量占位符，服务端直接回 400 参数错误，红心一直是 0。
      * `commentInfo/list` 在 Go 实现里就是这个域名（interface.music.163.com），
      * 我们之前走 music.163.com，三版传参都回空 data，很可能就是域名不对。
      * 其余逻辑和 [post] 一样（weapi 加密 + csrf）。
@@ -159,7 +161,7 @@ object Client {
     suspend fun postInterface(path: String, data: JSONObject = JSONObject(), lenient: Boolean = false): JSONObject {
         if (CookieJar.csrf.isEmpty() && CookieJar.isLoggedIn) ensureCsrf()
         val clean = path.removePrefix("/weapi/").removePrefix("/")
-        val url = "${Http.APP_BASE}/weapi/$clean?csrf_token=<redacted>"
+        val url = "${Http.APP_BASE}/weapi/$clean?csrf_token=${CookieJar.csrf}"
         val form = FormBody.Builder()
         for ((k, v) in Weapi.encode(data.toString())) form.add(k, v)
         val text = send(
