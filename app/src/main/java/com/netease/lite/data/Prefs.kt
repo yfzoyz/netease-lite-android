@@ -417,7 +417,6 @@ class Prefs(context: Context) {
         /** 侧栏可开关的条目。与桌面版 `settings.js` 的 `SIDE_ITEMS` 一一对应。 */
         val SIDE_ITEMS = linkedMapOf(
             "daily" to "每日推荐",
-            "heart" to "心动模式",
             "radio" to "推荐歌单",
             "charts" to "榜单",
             "podcast" to "播客",

@@ -81,7 +81,6 @@ fun QueuePage(vm: AppViewModel) {
                         song = songs[i],
                         index = i,
                         isCurrent = i == playing,
-                        heartAdded = songs[i].id in vm.heartAddedIds,
                         onPick = { vm.player.playAt(i) },
                         onRemove = { vm.player.removeQueueItem(i) },
                     )
@@ -113,7 +112,6 @@ private fun QueueRow(
     song: Song,
     index: Int,
     isCurrent: Boolean,
-    heartAdded: Boolean = false,
     onPick: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -176,21 +174,13 @@ private fun QueueRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    song.artistText,
-                    color = s.text3,
-                    fontSize = 11.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (heartAdded) {
-                    Spacer(Modifier.width(4.dp))
-                    // 心动模式加进来的歌：歌手后双星标（官方同款标识）。
-                    Text("✦✦", color = s.accent, fontSize = 8.sp)
-                }
-            }
+            Text(
+                song.artistText,
+                color = s.text3,
+                fontSize = 11.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         IconButton(Icons.Close, s.text3, onRemove, size = 18.dp)
     }
