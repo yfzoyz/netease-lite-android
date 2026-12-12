@@ -14,13 +14,17 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -716,16 +720,34 @@ private fun TopBar(vm: AppViewModel) {
                 maxLines = 1,
             )
             Spacer(Modifier.width(12.dp))
-            OutlinedTextField(
-                value = vm.searchInput,
-                onValueChange = { vm.searchInput = it },
-                singleLine = true,
-                placeholder = { Text("搜索音乐", fontSize = 14.sp) },
-                shape = RoundedCornerShape(s.radius.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { vm.submitSearch(); kb?.hide() }),
-                modifier = Modifier.weight(1f).height(44.dp),
-            )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(s.radius.dp))
+                    .background(s.bg2)
+                    .border(1.dp, s.line, RoundedCornerShape(s.radius.dp))
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicTextField(
+                    value = vm.searchInput,
+                    onValueChange = { vm.searchInput = it },
+                    singleLine = true,
+                    textStyle = TextStyle(color = s.text0, fontSize = 14.sp),
+                    cursorBrush = SolidColor(s.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { vm.submitSearch(); kb?.hide() }),
+                    modifier = Modifier.fillMaxWidth(),
+                    decorationBox = { inner ->
+                        if (vm.searchInput.isEmpty()) {
+                            Text("搜索音乐", color = s.text3, fontSize = 14.sp, maxLines = 1)
+                        }
+                        inner()
+                    },
+                )
+            }
+            Spacer(Modifier.width(2.dp))
             IconButton(Icons.Search, s.text1, { vm.submitSearch(); kb?.hide() })
         } else {
             Text(
