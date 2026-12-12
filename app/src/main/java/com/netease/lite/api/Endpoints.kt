@@ -497,28 +497,21 @@ object Endpoints {
             mapOf("limit" to limit, "offset" to offset, "beforeTime" to 0),
         )
         var hot = parseComments(j.array("hotComments"))
-        var new = parseComments(j.array("comments"))
-        // 楼中楼回复数只在 v2 接口的 showFloorComment 里
-        // （2026-12-12 实测明文 GET 可用），按 commentId 对回列表。
+        val new = parseComments(j.array("comments"))
+        // 楼中楼回复数只在 v2 接口里（2026-12-12 实测明文 GET、
+        // 登录态都可用，热评顺序与旧接口一致）：热评直接用 v2 的，
+        // 拿不到再退回旧接口的热评。
         val v2 = Client.tryGet(
             "/api/v2/resource/comments",
             mapOf(
                 "threadId" to threadId, "pageNo" to 1,
-                "pageSize" to 100, "sortType" to 2,
+                "pageSize" to 30, "sortType" to 2,
             ),
         )
-        val counts = HashMap<Long, Int>()
-        val arr = v2.optJSONObject("data")?.optJSONArray("comments")
-        if (arr != null) {
-            for (i in 0 until arr.length()) {
-                val c = arr.optJSONObject(i) ?: continue
-                val n = c.optJSONObject("showFloorComment")?.optInt("replyCount", 0) ?: 0
-                if (n > 0) counts[c.optLong("commentId")] = n
-            }
-        }
-        if (counts.isNotEmpty()) {
-            hot = hot.map { it.copy(replyCount = counts[it.id] ?: it.replyCount) }
-            new = new.map { it.copy(replyCount = counts[it.id] ?: it.replyCount) }
+        val v2Arr = v2.optJSONObject("data")?.optJSONArray("comments")
+        if (v2Arr != null && v2Arr.length() > 0) {
+            val v2Hot = parseComments(v2Arr)
+            if (v2Hot.any { it.replyCount > 0 }) hot = v2Hot.take(15)
         }
         return Triple(j.optInt("total", 0), hot, new)
     }
@@ -561,6 +554,9 @@ object Endpoints {
                             content = it.optString("content"),
                         )
                     }?.takeIf { it.content.isNotEmpty() },
+                    replyCount = c.optInt("replyCount", 0).takeIf { it > 0 }
+                        ?: c.optJSONObject("showFloorComment")?.optInt("replyCount", 0)
+                        ?: 0,
                 ),
             )
         }
