@@ -147,7 +147,7 @@ private fun CommentInputBar(
         Modifier
             .fillMaxWidth()
             .background(s.bg1)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         if (replyTo != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -193,7 +193,8 @@ private fun CommentInputBar(
                     cursorColor = s.accent,
                 ),
                 shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.weight(1f),
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+                modifier = Modifier.weight(1f).height(40.dp),
             )
             Spacer(Modifier.width(8.dp))
             val canSend = draft.isNotBlank() && !sending
@@ -202,7 +203,7 @@ private fun CommentInputBar(
                     .clip(RoundedCornerShape(999.dp))
                     .background(if (canSend) s.accent else s.bg2)
                     .clickable(enabled = canSend, onClick = onSend)
-                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                    .padding(horizontal = 13.dp, vertical = 6.dp),
             ) {
                 Text(
                     if (sending) "发送中" else "发送",
