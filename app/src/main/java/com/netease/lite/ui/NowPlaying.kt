@@ -1207,7 +1207,10 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
             if (item == null) {
                 // 目标行还不在视口里（用户点了一句很远的歌词、或列表刚装好）。
                 // 这种时候没有距离可算，做长动画只会让人盯着空白等：直接瞬移到位。
-                listState.scrollToItem(active, shift)
+                // contentPadding 首尾各留半个面板高，offset 给 0 高亮句
+                // 就停在正中；给正数 shift 会把行往上推半屏贴到顶
+                // （2026-12-12 Tanaka：反复切换高亮歌词置顶）。
+                listState.scrollToItem(active, 0)
                 return@LaunchedEffect
             }
             val viewportCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
@@ -1215,7 +1218,10 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
             val lineH = item.size.coerceAtLeast(1)
             val firstDelta = (item.offset + item.size / 2f) - viewportCenter
             if (abs(firstDelta) > lineH * 60) {
-                listState.scrollToItem(active, shift)
+                // contentPadding 首尾各留半个面板高，offset 给 0 高亮句
+                // 就停在正中；给正数 shift 会把行往上推半屏贴到顶
+                // （2026-12-12 Tanaka：反复切换高亮歌词置顶）。
+                listState.scrollToItem(active, 0)
                 return@LaunchedEffect
             }
             // 已经在正中就不动 —— 电脑端也有一模一样的空转保护
