@@ -1929,7 +1929,7 @@ fun SearchPage(vm: AppViewModel) {
                     decorationBox = { inner ->
                         if (kw.isEmpty()) {
                             Text(
-                                "搜歌曲 / 歌手 / 歌单 / 专辑 / 用户",
+                                "搜索音乐",
                                 color = skin.text3,
                                 fontSize = 14.sp,
                                 maxLines = 1,
