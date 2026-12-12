@@ -1084,8 +1084,9 @@ private fun SocialIcon(
             Text(
                 count,
                 color = tint,
-                fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.TopStart).offset(x = 17.dp, y = 3.dp),
+                // 12sp：不能比进度条两边的时间（11sp）还小（2026-12-12 Tanaka）。
+                fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 17.dp, y = 2.dp),
             )
         }
     }
