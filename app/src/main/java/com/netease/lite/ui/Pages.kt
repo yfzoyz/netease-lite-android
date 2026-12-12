@@ -1932,6 +1932,8 @@ fun SearchPage(vm: AppViewModel) {
                                 "搜歌曲 / 歌手 / 歌单 / 专辑 / 用户",
                                 color = skin.text3,
                                 fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         inner()

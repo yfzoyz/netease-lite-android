@@ -247,7 +247,8 @@ fun AppShell(vm: AppViewModel) {
             // 多出一条 52dp 的标题栏。这里靠 route 判断而不是把它挪出 AnimatedContent，
             // 是为了让第①点的「向上浮现 / 向下渐隐」能作用在换页这一对关系上。
             val onNowPlaying = vm.route == Route.NowPlaying
-            if (!onNowPlaying) {
+            // 搜索页自带搜索框，顶栏「搜索」标题+图标与它重复，不显示（2026-12-12 Tanaka）。
+            if (!onNowPlaying && vm.route != Route.Search) {
                 TopBar(vm)
             }
             // 第③点：页面之间的过渡。桌面版切换视图有一段轻微的上浮 + 淡入
