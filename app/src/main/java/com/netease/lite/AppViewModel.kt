@@ -490,7 +490,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     val dir = java.io.File(ctx.cacheDir, "updates").apply { mkdirs() }
                     val target = java.io.File(dir, "netease-lite-${info.latest}.apk")
-                    if (target.exists() && info.apkSize > 0 && target.length() == info.apkSize) {
+                    // 同版本包已下好就直接复用拉安装器，不重下
+                    // （2026-12-12 Tanaka：取消安装后回来又重下一次）。
+                    // Atom 检查更新拿不到包大小，旧条件要求 apkSize>0
+                    // 才复用，等于永远不复用；.part 改名只发生在
+                    // 下载完整之后，target 存在即可信。
+                    if (target.exists() && target.length() > 0 &&
+                        (info.apkSize <= 0 || target.length() == info.apkSize)
+                    ) {
                         return@withContext target
                     }
                     val part = java.io.File(dir, target.name + ".part")
