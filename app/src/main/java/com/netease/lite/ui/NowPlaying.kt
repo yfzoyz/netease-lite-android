@@ -385,34 +385,11 @@ fun NowPlayingPage(vm: AppViewModel) {
                                     },
                                 ),
                             )
-                            if (song.albumName.isNotEmpty()) {
-                                Text(
-                                    " · ",
-                                    color = Color.White.copy(alpha = 0.55f),
-                                    fontSize = 13.sp,
-                                )
-                                Text(
-                                    song.albumName,
-                                    color = Color.White.copy(alpha = 0.6f),
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false).then(
-                                        if (song.albumId > 0) {
-                                            Modifier.clip(RoundedCornerShape(999.dp))
-                                                .clickable { vm.go(Route.Album(song.albumId, song.albumName)) }
-                                                .padding(vertical = 2.dp)
-                                        } else {
-                                            Modifier.padding(vertical = 2.dp)
-                                        },
-                                    ),
-                                )
-                            }
                         }
                     }
                     // 红心/评论贴右、与歌名+歌手两行居中对齐（2026-12-12
                     // Tanaka 对照官方截图定的摆放）。
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(6.dp))
                     SocialIcon(
                         if (liked) Icons.HeartFilled else Icons.HeartOutline,
                         if (liked) Color(0xFFEC4141) else Color.White,
@@ -420,7 +397,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         { vm.toggleLike(song) },
                         "喜欢",
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(2.dp))
                     SocialIcon(
                         Icons.Comment,
                         Color.White.copy(alpha = 0.9f),
@@ -1077,14 +1054,14 @@ private fun SocialIcon(
     // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
     // 数字颜色跟图标走：喜欢了是红，没喜欢是白。
     Box(
-        Modifier.size(width = 54.dp, height = 42.dp).clickable(
+        Modifier.size(width = 48.dp, height = 40.dp).clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) { onClick() },
     ) {
         Icon(
             icon, null, tint = tint,
-            modifier = Modifier.size(28.dp).align(Alignment.CenterStart)
+            modifier = Modifier.size(25.dp).align(Alignment.CenterStart)
                 // 苹果标式咬口（2026-12-12 Tanaka 对照官方）：有数字时
                 // 在图标右上角咬一个圆缺口，数字坐在缺口里。
                 .then(
@@ -1095,7 +1072,7 @@ private fun SocialIcon(
                                 drawContent()
                                 drawCircle(
                                     color = Color.Black,
-                                    radius = 9.dp.toPx(),
+                                    radius = 8.dp.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
                                         size.width - 3.dp.toPx(),
                                         2.dp.toPx(),
@@ -1115,7 +1092,7 @@ private fun SocialIcon(
                 // 11sp：和进度条时间同大，图标放大后比例照官方
                 // （2026-12-12 Tanaka 对照截图调）。
                 fontSize = 11.sp,
-                modifier = Modifier.align(Alignment.TopStart).offset(x = 22.dp, y = 2.dp),
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 19.dp, y = 2.dp),
             )
         }
     }
