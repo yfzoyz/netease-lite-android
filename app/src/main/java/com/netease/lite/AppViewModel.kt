@@ -2208,6 +2208,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 不给全文缓存：评论是「点进去看一眼」的内容，几十条正文比一屏歌重得多，
      * 缓存它反而拖慢每次返回。切页时清空重拉即可。
      */
+    // 临时诊断只弹一次（2026-12-12 红心数）：定论后整段拿掉。
+    private var socialDiagShown = false
+
     fun loadSongSocial(id: Long) {
         songLikedCount = 0
         songCommentCount = 0
@@ -2216,6 +2219,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (player.currentSong?.id == id) {
                 songLikedCount = liked
                 songCommentCount = comments
+            }
+            if (liked == 0L && !socialDiagShown && Endpoints.socialDiag.isNotEmpty()) {
+                socialDiagShown = true
+                notify("红心诊断 ${Endpoints.socialDiag}")
             }
         }
     }

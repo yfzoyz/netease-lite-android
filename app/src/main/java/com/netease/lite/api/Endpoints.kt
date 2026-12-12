@@ -455,6 +455,9 @@ object Endpoints {
      * 按 threadId `R_SO_4_<id>` 挑 `likedCount / commentCount`。
      * 评论数另有评论列表接口兜底。失败回 (0, 0)，界面不画数字。
      */
+    /** 临时诊断（2026-12-12 红心数）：最近一次 songSocial 的回包形态。 */
+    var socialDiag: String = ""
+
     suspend fun songSocial(id: Long): Pair<Long, Long> {
         // 2026-12-12 修 (红心一直是 0, 评论靠兜底才有数):
         // 前两版只认 data 数组 + 按 threadId 挑, 但回包 data 也可能是
@@ -464,16 +467,34 @@ object Endpoints {
         // 2026-12-12 再修: 前三版都走 music.163.com, 回包没这首歌。
         // Go 实现 (chaunsin) 调的是 interface.music.163.com, 改走它,
         // 空体优先 (Go 就是空体调用), 再试字符串/数组两种传参。
+        // 临时诊断：每种传参记下 code / data 形态 / 有没有这首歌，
+        // 外加登录态。红心没拿到时 AppViewModel 弹一次给 Tanaka 看。
+        val diag = StringBuilder()
         for (body in listOf(
             JSONObject(),
             JSONObject().put("threadIds", "[\"$tid\"]"),
             JSONObject().put("threadIds", JSONArray().put(tid)),
         )) {
             val j = Client.tryPostInterface("/resource/commentInfo/list", body)
+            val arr = j.optJSONArray("data")
+            val obj = j.optJSONObject("data")
+            val shape = when {
+                arr != null -> "arr${arr.length()}"
+                obj != null -> "obj${obj.length()}"
+                else -> "none"
+            }
+            val hit = arr?.let { a ->
+                (0 until a.length()).any {
+                    a.optJSONObject(it)?.optString("threadId") == tid
+                }
+            } == true || obj?.has(tid) == true
+            diag.append("code=${j.optInt("code", -1)} data=$shape tid=${if (hit) 1 else 0}; ")
             val (liked, comments) = parseSocial(j, tid)
             if (liked > 0 || comments > 0) return liked to
                 if (comments > 0) comments else comments("song", id, 1, 0).first.toLong()
         }
+        socialDiag = diag.toString() +
+            "login=${if (CookieJar.isLoggedIn) 1 else 0} csrf=${if (CookieJar.csrf.isNotEmpty()) 1 else 0}"
         // 评论数兜底: 评论列表接口的 total 是已验证的 (CommentsPage 就用它)。
         return 0L to comments("song", id, 1, 0).first.toLong()
     }
