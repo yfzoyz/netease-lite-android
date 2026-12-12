@@ -435,10 +435,15 @@ object Endpoints {
     // ------------------------------------------------------------ 歌词 / 评论
 
     suspend fun lyrics(id: Long): Lyrics {
-        val j = Client.tryGet("/api/song/lyric", mapOf("id" to id, "lv" to -1, "kv" to -1, "tv" to -1))
+        // rv=-1 带罗马音（romalrc），官方「译/音」切换用。
+        val j = Client.tryGet(
+            "/api/song/lyric",
+            mapOf("id" to id, "lv" to -1, "kv" to -1, "tv" to -1, "rv" to -1),
+        )
         val lrc = j.optJSONObject("lrc")?.optString("lyric") ?: ""
         val tlyric = j.optJSONObject("tlyric")?.optString("lyric") ?: ""
-        return parseLyrics(lrc, tlyric)
+        val romalrc = j.optJSONObject("romalrc")?.optString("lyric") ?: ""
+        return parseLyrics(lrc, tlyric, romalrc)
     }
 
     private fun commentPrefix(type: String): String = when (type) {

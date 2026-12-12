@@ -62,6 +62,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_SHOW_TRANS, true)
         set(v) = sp.edit { putBoolean(K_SHOW_TRANS, v) }
 
+    /** 歌词副行模式：false=译文，true=罗马音（官方「译/音」切换）。 */
+    var lyricRoma: Boolean
+        get() = sp.getBoolean(K_LYRIC_ROMA, false)
+        set(v) = sp.edit { putBoolean(K_LYRIC_ROMA, v) }
+
     /** 本地音乐扫描到的目录（SAF 树 URI 字符串）。 */
     var localTreeUri: String
         get() = sp.getString(K_LOCAL_TREE, "") ?: ""
@@ -372,6 +377,7 @@ class Prefs(context: Context) {
         private const val K_LAST_AT = "last_play_at"
         private const val K_LYRICS = "show_lyrics"
         private const val K_SHOW_TRANS = "show_translation"
+        private const val K_LYRIC_ROMA = "lyric_roma"
         private const val K_LOCAL_TREE = "local_tree"
         private const val K_LOCAL_INDEX = "local_index"
         private const val K_RECENT = "recent"

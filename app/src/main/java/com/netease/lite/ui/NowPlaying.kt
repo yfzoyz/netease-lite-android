@@ -149,8 +149,9 @@ fun NowPlayingPage(vm: AppViewModel) {
     // 五款皮肤走 —— 壁纸就是皮肤，其它页面照常。歌词态跨歌保持（官方也是：
     // 你在看歌词，下一首还是歌词），所以不带 song.id 的 key。
     var lyricsMode by remember { mutableStateOf(false) }
-    // 翻译开关（2026-12-12）：歌词面左边的「译」字按钮，默认开，记本机。
-    var showTrans by remember { mutableStateOf(vm.prefs.showTranslation) }
+    // 译/音切换（2026-12-12 Tanaka 官方截图）：歌词面左下「译/音」
+    // 胶囊，译文和罗马音二选一，记本机。
+    var romaMode by remember { mutableStateOf(vm.prefs.lyricRoma) }
     val showLyrics = vm.prefs.showLyrics
     val inLyrics = lyricsMode && showLyrics
 
@@ -312,7 +313,7 @@ fun NowPlayingPage(vm: AppViewModel) {
 
             // -------------------------------------------------- 中部：点图 / 歌词
             if (inLyrics) {
-                LyricPanel(vm, Modifier.weight(1f), showTrans) { lyricsMode = false }
+                LyricPanel(vm, Modifier.weight(1f), romaMode) { lyricsMode = false }
             } else {
                 // 封面区整块可点切歌词。无水波纹：整屏闪一下水波纹很廉价，
                 // 切换本身的淡化就是反馈。设置里关了歌词就不接点击。
@@ -425,35 +426,35 @@ fun NowPlayingPage(vm: AppViewModel) {
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // 歌词面「译」字开关（2026-12-12 Tanaka，官方同款扁椭圆）：
-                    // 开着白底黑字，关了白圈描边。描边不能用 skinBorder，
-                    // 它跟皮肤走，在壁纸上颜色不对。
-                    Box(
-                        Modifier.size(width = 44.dp, height = 24.dp)
+                    // 歌词面「译/音」胶囊（2026-12-12 Tanaka 官方截图）：
+                    // 白圈描边，选中那字白而粗、另一个灰，点一下切换。
+                    Row(
+                        Modifier.size(width = 58.dp, height = 26.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(if (showTrans) Color.White else Color.Transparent)
-                            .then(
-                                if (!showTrans) {
-                                    Modifier.border(
-                                        1.dp,
-                                        Color.White.copy(alpha = 0.8f),
-                                        RoundedCornerShape(50),
-                                    )
-                                } else {
-                                    Modifier
-                                },
-                            )
+                            .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(50))
                             .clickable {
-                                showTrans = !showTrans
-                                vm.prefs.showTranslation = showTrans
+                                romaMode = !romaMode
+                                vm.prefs.lyricRoma = romaMode
                             },
-                        contentAlignment = Alignment.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
                     ) {
                         Text(
                             "译",
-                            color = if (showTrans) Color.Black else Color.White.copy(alpha = 0.85f),
+                            color = if (!romaMode) Color.White else Color.White.copy(alpha = 0.45f),
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = if (!romaMode) FontWeight.Bold else FontWeight.Normal,
+                        )
+                        Text(
+                            " / ",
+                            color = Color.White.copy(alpha = 0.45f),
+                            fontSize = 11.sp,
+                        )
+                        Text(
+                            "音",
+                            color = if (romaMode) Color.White else Color.White.copy(alpha = 0.45f),
+                            fontSize = 13.sp,
+                            fontWeight = if (romaMode) FontWeight.Bold else FontWeight.Normal,
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -1102,7 +1103,7 @@ private fun SocialIcon(
 }
 
 @Composable
-private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTrans: Boolean = true, onBlankTap: () -> Unit = {}) {
+private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode: Boolean = false, onBlankTap: () -> Unit = {}) {
     val s = skin
     val lines = vm.lyrics.lines
     val listState = rememberLazyListState()
@@ -1367,8 +1368,10 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
                     // 翻译逐行对齐原词，空串表示这句没有翻译。
                     // 桌面端 `.lyric-trans` 是 `0.82em`，也就是**跟着原词缩放**的，
                     // 所以这里也按 0.82 倍算，而不是写死两个字号。
-                    val trans = vm.lyrics.translated.getOrNull(i).orEmpty()
-                    if (showTrans && trans.isNotEmpty()) {
+                    // 副行：译文或罗马音（官方「译/音」切换）。
+                    val trans = (if (romaMode) vm.lyrics.roma else vm.lyrics.translated)
+                        .getOrNull(i).orEmpty()
+                    if (trans.isNotEmpty()) {
                         Spacer(Modifier.height(2.dp))
                         val tfs by animateFloatAsState(
                             targetValue = if (on) 18f * 0.80f else 14.5f * 0.80f,

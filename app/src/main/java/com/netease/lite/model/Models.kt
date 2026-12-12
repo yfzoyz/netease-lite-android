@@ -167,6 +167,8 @@ data class Lyrics(
     val lines: List<LyricLine> = emptyList(),
     /** 翻译逐行对齐原词，找不到对应行时用空串占位。 */
     val translated: List<String> = emptyList(),
+    /** 罗马音（romalrc）逐行对齐原词，官方「译/音」切换的音。 */
+    val roma: List<String> = emptyList(),
 ) {
     val isEmpty: Boolean get() = lines.isEmpty()
 }
@@ -399,18 +401,20 @@ fun parseUser(u: JSONObject?): User? {
  * 翻译的对齐方式：两边行数**通常**一致，但缺行时网易云会留一行空 `[]`，
  * 所以这里按索引对齐而不是按时间轴匹配 —— 后者在副歌重复时容易错位。
  */
-fun parseLyrics(lrc: String, tlyric: String): Lyrics {
+fun parseLyrics(lrc: String, tlyric: String, romalrc: String = ""): Lyrics {
     val lines = parseLrcBody(lrc)
     if (lines.isEmpty()) return Lyrics()
-    val trans = parseLrcBody(tlyric)
-    val translated = if (trans.size == lines.size) {
-        trans.map { it.text }
-    } else {
-        // 行数对不上就按时间就近匹配，匹配不到留空串。
-        val byTime = trans.associate { it.timeMs to it.text }
-        lines.map { byTime[it.timeMs] ?: "" }
+    fun align(raw: String): List<String> {
+        val other = parseLrcBody(raw)
+        return if (other.size == lines.size) {
+            other.map { it.text }
+        } else {
+            // 行数对不上就按时间就近匹配，匹配不到留空串。
+            val byTime = other.associate { it.timeMs to it.text }
+            lines.map { byTime[it.timeMs] ?: "" }
+        }
     }
-    return Lyrics(lines, translated)
+    return Lyrics(lines, align(tlyric), align(romalrc))
 }
 
 private val LRC_TAG = Regex("""\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?]""")
