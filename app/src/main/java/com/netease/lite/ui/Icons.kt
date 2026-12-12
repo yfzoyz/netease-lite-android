@@ -172,34 +172,33 @@ object Icons {
 
     val PlayerPlay = playerIcon(
         "playerPlay",
-        "M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z" to true,
-        "M10 8.3l6.2 3.7L10 15.7z" to false,
+        "M7.5 4.5l12 7.5-12 7.5z" to false,
     )
     val PlayerPause = playerIcon(
         "playerPause",
-        "M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z" to true,
-        "M9.4 8.4h1.9v7.2H9.4zM12.7 8.4h1.9v7.2h-1.9z" to false,
+        "M6.8 4.6a1.6 1.6 0 0 1 1.6-1.6h1.4a1.6 1.6 0 0 1 1.6 1.6v14.8a1.6 1.6 0 0 1-1.6 1.6H8.4a1.6 1.6 0 0 1-1.6-1.6zM12.6 4.6a1.6 1.6 0 0 1 1.6-1.6h1.4a1.6 1.6 0 0 1 1.6 1.6v14.8a1.6 1.6 0 0 1-1.6 1.6h-1.4a1.6 1.6 0 0 1-1.6-1.6z" to false,
     )
     val PlayerNext = playerIcon(
         "playerNext",
-        "M6 5.8l8.4 6.2L6 18.2z" to true,
-        "M17.8 5.8v12.4" to true,
+        "M5.5 6.2l8.6 5.8-8.6 5.8z" to false,
+        "M16.4 6.2h2.1v11.6h-2.1z" to false,
     )
     val PlayerPrev = playerIcon(
         "playerPrev",
-        "M18 5.8l-8.4 6.2 8.4 6.2z" to true,
-        "M6.2 5.8v12.4" to true,
+        "M18.5 6.2l-8.6 5.8 8.6 5.8z" to false,
+        "M5.5 6.2h2.1v11.6H5.5z" to false,
     )
+    // 循环：圆角方框 C 形箭头，右上开口带小三角（官方截图 + 参考仓库同形）。
     val PlayerLoop = playerIcon(
         "playerLoop",
-        "M20.2 12a8.2 8.2 0 1 1-2.4-5.8" to true,
-        "M15.2 3.2l4.8 3-4.8 3z" to false,
+        "M20 13.5v1A5.5 5.5 0 0 1 14.5 20h-5A5.5 5.5 0 0 1 4 14.5v-5A5.5 5.5 0 0 1 9.5 4h7" to true,
+        "M15.6 1.9l4.6 2.6-4.6 2.6z" to false,
     )
     val PlayerLoopOne = playerIcon(
         "playerLoopOne",
-        "M20.2 12a8.2 8.2 0 1 1-2.4-5.8" to true,
-        "M15.2 3.2l4.8 3-4.8 3z" to false,
-        "M10.8 9.8l1.7-1.3v7" to true,
+        "M20 13.5v1A5.5 5.5 0 0 1 14.5 20h-5A5.5 5.5 0 0 1 4 14.5v-5A5.5 5.5 0 0 1 9.5 4h7" to true,
+        "M15.6 1.9l4.6 2.6-4.6 2.6z" to false,
+        "M10.9 10l1.6-1.2v6.4" to true,
     )
     val PlayerShuffle = playerIcon(
         "playerShuffle",

@@ -531,8 +531,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                 Box(Modifier.fillMaxWidth()) {
                     Text(
                         fmtDuration(shownPos),
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 11.sp,
+                        color = Color.White.copy(alpha = 0.55f),
+                        fontSize = 12.5.sp,
                         modifier = Modifier.align(Alignment.CenterStart),
                     )
                     Row(
@@ -542,22 +542,18 @@ fun NowPlayingPage(vm: AppViewModel) {
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        // 官方截图口径：「极高音质 · 耳机音效」灰字无箭头，
+                        // 和两边时间同字号（2026-12-12 Tanaka 1:1 复刻）。
                         Text(
-                            (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality) + "音质",
-                            color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 11.sp,  // 和两边播放时间同字号（2026-12-12 Tanaka）。
-                        )
-                        Icon(
-                            Icons.ChevronDown,
-                            null,
-                            tint = Color.White.copy(alpha = 0.55f),
-                            modifier = Modifier.size(12.dp),
+                            (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality) + "音质 · 耳机音效",
+                            color = Color.White.copy(alpha = 0.65f),
+                            fontSize = 12.5.sp,
                         )
                     }
                     Text(
                         fmtDuration(duration),
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 11.sp,
+                        color = Color.White.copy(alpha = 0.55f),
+                        fontSize = 12.5.sp,
                         modifier = Modifier.align(Alignment.CenterEnd),
                     )
                 }
@@ -590,7 +586,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     size = 25.dp,
                     contentDescription = Playback.repeatLabel(nmode),
                 )
-                IconButton(Icons.PlayerPrev, Color.White, { vm.previous() }, size = 34.dp)
+                IconButton(Icons.PlayerPrev, Color.White, { vm.previous() }, size = 36.dp)
                 Box(
                     Modifier.size(72.dp).clip(RoundedCornerShape(50)).clickable { vm.toggle() },
                     contentAlignment = Alignment.Center,
@@ -599,10 +595,10 @@ fun NowPlayingPage(vm: AppViewModel) {
                         if (isPlaying) Icons.PlayerPause else Icons.PlayerPlay,
                         contentDescription = if (isPlaying) "暂停" else "播放",
                         tint = Color.White,
-                        modifier = Modifier.size(62.dp),
+                        modifier = Modifier.size(54.dp),
                     )
                 }
-                IconButton(Icons.PlayerNext, Color.White, { vm.next() }, size = 34.dp)
+                IconButton(Icons.PlayerNext, Color.White, { vm.next() }, size = 36.dp)
                 IconButton(
                     Icons.Queue,
                     Color.White.copy(alpha = 0.9f),
