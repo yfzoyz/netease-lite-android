@@ -1891,67 +1891,34 @@ fun SearchPage(vm: AppViewModel) {
                     kb?.hide()
                 }
             }
-            // 搜索框样式按官方截图（2026-12-12 Tanaka）：整条胶囊，左放大镜，
-            // 右竖线隔开「搜索」；配色保留原皮肤。
-            Row(
-                Modifier
+            // 搜索不用胶囊造型，与其它页系统统一格式（2026-12-12 Tanaka 纠正）：
+            // 普通描边输入框（皮肤圆角）+ 右侧文字按钮。
+            OutlinedTextField(
+                value = kw,
+                onValueChange = { kw = it },
+                singleLine = true,
+                placeholder = { Text("搜索音乐", fontSize = 14.sp) },
+                leadingIcon = { Icon(Icons.Search, null, tint = skin.text3, modifier = Modifier.size(19.dp)) },
+                shape = RoundedCornerShape(skin.radius.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
+                modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(skin.bg2)
-                    .border(1.dp, skin.line, RoundedCornerShape(999.dp))
-                    .padding(start = 14.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Search, null, tint = skin.text3, modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(8.dp))
-                BasicTextField(
-                    value = kw,
-                    onValueChange = { kw = it },
-                    singleLine = true,
-                    textStyle = TextStyle(color = skin.text0, fontSize = 14.sp),
-                    cursorBrush = SolidColor(skin.accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { submit() }),
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(req)
-                        .onKeyEvent { e ->
-                            if (e.type == KeyEventType.KeyDown &&
-                                (e.key == Key.Enter || e.key == Key.NumPadEnter)
-                            ) {
-                                submit()
-                                true
-                            } else {
-                                false
-                            }
-                        },
-                    decorationBox = { inner ->
-                        if (kw.isEmpty()) {
-                            Text(
-                                "搜索音乐",
-                                color = skin.text3,
-                                fontSize = 14.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    .focusRequester(req)
+                    .onKeyEvent { e ->
+                        if (e.type == KeyEventType.KeyDown &&
+                            (e.key == Key.Enter || e.key == Key.NumPadEnter)
+                        ) {
+                            submit()
+                            true
+                        } else {
+                            false
                         }
-                        inner()
                     },
-                )
-                Spacer(Modifier.width(10.dp))
-                Box(Modifier.width(1.dp).height(18.dp).background(skin.line2))
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    "搜索",
-                    color = skin.text0,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { submit() },
-                )
+            )
+            Spacer(Modifier.width(4.dp))
+            TextButton(onClick = { submit() }) {
+                Text("搜索", color = skin.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         Row(
@@ -1962,10 +1929,30 @@ fun SearchPage(vm: AppViewModel) {
                 .horizontalScroll(rememberScrollState()),
         ) {
             listOf(1 to "单曲", 1000 to "歌单", 100 to "歌手", 10 to "专辑", 1002 to "用户").forEach { (t, label) ->
-                if (t != 1) Spacer(Modifier.width(8.dp))
-                PillButton(label, primary = tab == t) {
-                    tab = t
-                    if (kw.isNotBlank()) vm.search(kw, t)
+                if (t != 1) Spacer(Modifier.width(20.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        tab = t
+                        if (kw.isNotBlank()) vm.search(kw, t)
+                    },
+                ) {
+                    Text(
+                        label,
+                        color = if (tab == t) skin.text0 else skin.text2,
+                        fontSize = 15.sp,
+                        fontWeight = if (tab == t) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
+                    Box(
+                        Modifier
+                            .width(22.dp)
+                            .height(2.5.dp)
+                            .background(if (tab == t) skin.accent else Color.Transparent),
+                    )
                 }
             }
         }
