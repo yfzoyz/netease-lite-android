@@ -1259,23 +1259,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun toggle() = player.toggle()
     fun seekTo(ms: Long) = player.seekTo(ms)
 
+    /** 连点合并：目标档位先记下、胶囊立刻跟手，停手 180ms 后只执行最后一下，
+     *  免得每一下都整队重排/换队列把主线程堵死（2026-12-12 Tanaka 快速切换卡死）。 */
+    private var pendingRepeat: String? = null
+    private var repeatJob: kotlinx.coroutines.Job? = null
+
     fun cycleRepeat() {
-        val next = Playback.nextRepeat(player.repeatMode)
-        when {
-            // 心动模式跟官方设计：只在「我喜欢的音乐」里播时才有这一档，
-            // 别的来源轮换时直接跳过（2026-12-12 Tanaka）。
-            next == Playback.HEART && !inLikedContext() -> {
-                player.setRepeat(Playback.REPEAT_ORDER)
-                syncSessionUi()
-                showModeHint(Playback.repeatLabel(player.repeatMode))
-            }
-            // 心动模式进出要换队列（进还要发请求），不能走播放器层那条同步的路。
-            next == Playback.HEART -> enterHeartMode()
-            player.repeatMode == Playback.HEART -> exitHeartMode(next)
-            else -> {
-                player.cycleRepeat()
-                syncSessionUi()
-                showModeHint(Playback.repeatLabel(player.repeatMode))
+        if (heartBusy) return
+        var next = Playback.nextRepeat(pendingRepeat ?: player.repeatMode)
+        // 心动模式跟官方设计：只在「我喜欢的音乐」里播时才有这一档，
+        // 别的来源轮换时直接跳过（2026-12-12 Tanaka）。
+        if (next == Playback.HEART && !inLikedContext()) next = Playback.REPEAT_ORDER
+        pendingRepeat = next
+        showModeHint(Playback.repeatLabel(next))
+        repeatJob?.cancel()
+        repeatJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(180)
+            val target = pendingRepeat ?: return@launch
+            pendingRepeat = null
+            if (target == player.repeatMode) return@launch
+            when {
+                target == Playback.HEART -> enterHeartMode()
+                player.repeatMode == Playback.HEART -> exitHeartMode(target)
+                else -> {
+                    player.setRepeat(target)
+                    syncSessionUi()
+                }
             }
         }
     }

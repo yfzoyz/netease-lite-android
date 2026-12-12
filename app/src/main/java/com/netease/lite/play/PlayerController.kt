@@ -587,34 +587,25 @@ class PlayerController(private val scope: CoroutineScope) {
     private fun reorder() {
         val c = controller ?: return
         val playing = currentSong
-        val targetIds = queueSongs.map { it.id }
-        // 播放器里现在的顺序（按 mediaId 认，mediaId 就是 songId 的字符串）。
-        val currentIds = (0 until c.mediaItemCount).map { i ->
-            c.getMediaItemAt(i).mediaId.toLongOrNull() ?: -1L
-        }
-        // 长度对不上（比如队列编辑与播放器不同步）就退回整批重建 —— 那种情况下
-        // 顺序本来就对不齐，硬 move 只会挪出更乱的结果。
-        if (currentIds.size != targetIds.size) {
+        // 2026-12-12 优化：原来逐首 moveMediaItem 把整队排成目标顺序，大歌单
+        // 几百上千次主线程操作，快速切模式直接卡死。改成和心动换队列同一招：
+        // 当前曲的 MediaItem 不碰（不断歌），只删它前后两段、再按目标顺序
+        // 把前后两段插回去 —— 无论队列多长都是 4 次批量操作。
+        val at = playing?.let { s -> queueSongs.indexOfFirst { it.id == s.id } } ?: -1
+        val i = c.currentMediaItemIndex
+        if (at < 0 || i < 0 || i >= c.mediaItemCount ||
+            c.getMediaItemAt(i).mediaId.toLongOrNull() != playing?.id
+        ) {
             rebuildItems()
             return
         }
-        // 原地重排：对每个目标位置，把目标 id 从它当前所在处挪过来。
-        val working = currentIds.toMutableList()
-        for (i in targetIds.indices) {
-            if (working[i] == targetIds[i]) continue
-            val from = working.indexOf(targetIds[i])
-            // 目标 id 不在播放器里（队列刚换过、id 还没同步）：放弃原地重排。
-            if (from < 0) { rebuildItems(); return }
-            c.moveMediaItem(from, i)
-            val moved = working.removeAt(from)
-            working.add(i, moved)
-        }
-        // 正在听的那首如果被挪了位置，播放器自己会跟过去（masking timeline 会
-        // 把当前 window 重新指到同一个 mediaId），这里只需要把界面状态刷新一遍。
-        if (playing != null) {
-            val idx = queueSongs.indexOfFirst { it.id == playing.id }
-            if (idx >= 0) queueIndex = idx
-        }
+        if (i + 1 < c.mediaItemCount) c.removeMediaItems(i + 1, c.mediaItemCount)
+        if (i > 0) c.removeMediaItems(0, i)
+        val before = queueSongs.take(at)
+        val after = queueSongs.drop(at + 1)
+        if (after.isNotEmpty()) c.addMediaItems(after.map { placeholderItem(it) })
+        if (before.isNotEmpty()) c.addMediaItems(0, before.map { placeholderItem(it) })
+        queueIndex = at
         syncQueue()
         syncCurrent()
     }
