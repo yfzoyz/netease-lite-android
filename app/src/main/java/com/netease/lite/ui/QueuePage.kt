@@ -81,11 +81,41 @@ fun QueuePage(vm: AppViewModel) {
                         song = songs[i],
                         index = i,
                         isCurrent = i == playing,
+                        heartAdded = songs[i].id in vm.heartAddedIds,
                         onPick = { vm.player.playAt(i) },
                         onRemove = { vm.player.removeQueueItem(i) },
                     )
                 }
             }
+        }
+    }
+
+    // 底部心动模式入口（官方队列页同款位置，2026-12-13 Tanaka）。
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+    ) {
+        val heartOn = vm.player.repeatMode == Playback.HEART
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (heartOn) s.accentSoft else s.bg2)
+                .clickable { vm.toggleHeartMode() }
+                .padding(horizontal = 22.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Icon(
+                Icons.HeartMode, null,
+                tint = if (heartOn) s.accent else s.text1,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "心动模式",
+                color = if (heartOn) s.accent else s.text1,
+                fontSize = 14.sp,
+                fontWeight = if (heartOn) FontWeight.Bold else FontWeight.Normal,
+            )
         }
     }
 
@@ -112,6 +142,7 @@ private fun QueueRow(
     song: Song,
     index: Int,
     isCurrent: Boolean,
+    heartAdded: Boolean = false,
     onPick: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -174,13 +205,21 @@ private fun QueueRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
-            Text(
-                song.artistText,
-                color = s.text3,
-                fontSize = 11.5.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    song.artistText,
+                    color = s.text3,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (heartAdded) {
+                    Spacer(Modifier.width(4.dp))
+                    // 心动模式加进来的歌：歌手后双星标（官方同款标识）。
+                    Text("✦✦", color = s.accent, fontSize = 8.sp)
+                }
+            }
         }
         IconButton(Icons.Close, s.text3, onRemove, size = 18.dp)
     }
