@@ -2223,6 +2223,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** 当前歌的红心数 / 评论数（2026-12-12，播放页官方同款数字）。 */
     var songLikedCount: Long by mutableStateOf(0)
         private set
+    /** 官方红心数描述（36w+/100w+），播放页直接显示这个，跟官方口径一致。 */
+    var songLikedDesc: String by mutableStateOf("")
+        private set
     var songCommentCount: Long by mutableStateOf(0)
         private set
 
@@ -2243,13 +2246,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun loadSongSocial(id: Long) {
         songLikedCount = 0
+        songLikedDesc = ""
         songCommentCount = 0
         viewModelScope.launch {
-            val (liked, comments) = Endpoints.songSocial(id)
+            val (liked, desc) = Endpoints.songRedCount(id)
             if (player.currentSong?.id == id) {
                 songLikedCount = liked
-                songCommentCount = comments
+                songLikedDesc = desc
             }
+        }
+        viewModelScope.launch {
+            val (_, comments) = Endpoints.songSocial(id)
+            if (player.currentSong?.id == id) songCommentCount = comments
         }
     }
 

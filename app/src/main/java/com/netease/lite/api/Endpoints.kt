@@ -470,6 +470,14 @@ object Endpoints {
      * 界面不画数字，不拿 likedCount 冒充。
      * 评论数另有评论列表接口 total 兜底。
      */
+    /** 红心收藏数（2026-12-12 qyhqiu/api-enhanced 的 song_red_count）：
+     *  明文 GET /api/song/red/count?songId=，未登录可拿，回 count + countDesc（36w+/100w+）。 */
+    suspend fun songRedCount(id: Long): Pair<Long, String> {
+        val j = Client.tryGet("/api/song/red/count", mapOf("songId" to id))
+        val d = j.optJSONObject("data") ?: return 0L to ""
+        return d.optLong("count", 0) to d.optString("countDesc", "")
+    }
+
     suspend fun songSocial(id: Long): Pair<Long, Long> {
         val j = Client.tryGet(
             "/api/resource/commentInfo/list",

@@ -401,7 +401,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     SocialIcon(
                         if (liked) Icons.HeartFilled else Icons.HeartOutline,
                         if (liked) Color(0xFFEC4141) else Color.White,
-                        socialCount(vm.songLikedCount),
+                        vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
                     )
@@ -461,7 +461,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     SocialIcon(
                         if (liked) Icons.HeartFilled else Icons.HeartOutline,
                         if (liked) Color(0xFFEC4141) else Color.White,
-                        socialCount(vm.songLikedCount),
+                        vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
                     )
