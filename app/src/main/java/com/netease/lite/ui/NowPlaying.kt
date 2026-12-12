@@ -532,7 +532,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     Text(
                         fmtDuration(shownPos),
                         color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 12.5.sp,
+                        fontSize = 10.sp,
                         modifier = Modifier.align(Alignment.CenterStart),
                     )
                     Row(
@@ -547,13 +547,13 @@ fun NowPlayingPage(vm: AppViewModel) {
                         Text(
                             (Prefs.QUALITY_LABEL[vm.quality] ?: vm.quality) + "音质",
                             color = Color.White.copy(alpha = 0.65f),
-                            fontSize = 12.5.sp,
+                            fontSize = 10.sp,
                         )
                     }
                     Text(
                         fmtDuration(duration),
                         color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 12.5.sp,
+                        fontSize = 10.sp,
                         modifier = Modifier.align(Alignment.CenterEnd),
                     )
                 }
@@ -1113,7 +1113,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, showTran
             Text(
                 if (vm.lyricsLoading) "歌词加载中…" else "这首歌没有歌词",
                 color = Color.White.copy(alpha = 0.6f),
-                fontSize = 12.5.sp,
+                fontSize = 10.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 28.dp),
             )
