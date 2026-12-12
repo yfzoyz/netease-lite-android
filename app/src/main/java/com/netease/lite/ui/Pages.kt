@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -51,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -1888,31 +1891,66 @@ fun SearchPage(vm: AppViewModel) {
                     kb?.hide()
                 }
             }
-            OutlinedTextField(
-                value = kw,
-                onValueChange = { kw = it },
-                singleLine = true,
-                placeholder = { Text("搜歌曲 / 歌手 / 歌单 / 专辑 / 用户", fontSize = 13.sp) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { submit() }),
-                modifier = Modifier
+            // 搜索框样式按官方截图（2026-12-12 Tanaka）：整条胶囊，左放大镜，
+            // 右竖线隔开「搜索」；配色保留原皮肤。
+            Row(
+                Modifier
                     .weight(1f)
-                    .focusRequester(req)
-                    // 硬件键盘/外接键盘的 Enter 走不到 IME 那条路（没有软键盘就没有
-                    // ImeAction.Search 可触发），所以在按键层再兜一次。两者都调 submit()。
-                    .onKeyEvent { e ->
-                        if (e.type == KeyEventType.KeyDown &&
-                            (e.key == Key.Enter || e.key == Key.NumPadEnter)
-                        ) {
-                            submit()
-                            true
-                        } else {
-                            false
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(skin.bg2)
+                    .border(1.dp, skin.line, RoundedCornerShape(999.dp))
+                    .padding(start = 14.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Search, null, tint = skin.text3, modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(8.dp))
+                BasicTextField(
+                    value = kw,
+                    onValueChange = { kw = it },
+                    singleLine = true,
+                    textStyle = TextStyle(color = skin.text0, fontSize = 14.sp),
+                    cursorBrush = SolidColor(skin.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submit() }),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(req)
+                        .onKeyEvent { e ->
+                            if (e.type == KeyEventType.KeyDown &&
+                                (e.key == Key.Enter || e.key == Key.NumPadEnter)
+                            ) {
+                                submit()
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                    decorationBox = { inner ->
+                        if (kw.isEmpty()) {
+                            Text(
+                                "搜歌曲 / 歌手 / 歌单 / 专辑 / 用户",
+                                color = skin.text3,
+                                fontSize = 14.sp,
+                            )
                         }
+                        inner()
                     },
-            )
-            Spacer(Modifier.width(8.dp))
-            PillButton("搜索", primary = true) { submit() }
+                )
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.width(1.dp).height(18.dp).background(skin.line2))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    "搜索",
+                    color = skin.text0,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { submit() },
+                )
+            }
         }
         Row(
             Modifier
