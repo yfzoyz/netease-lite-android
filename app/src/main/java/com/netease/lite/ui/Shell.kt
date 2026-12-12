@@ -247,8 +247,9 @@ fun AppShell(vm: AppViewModel) {
             // 多出一条 52dp 的标题栏。这里靠 route 判断而不是把它挪出 AnimatedContent，
             // 是为了让第①点的「向上浮现 / 向下渐隐」能作用在换页这一对关系上。
             val onNowPlaying = vm.route == Route.NowPlaying
-            // 搜索页自带搜索框，顶栏「搜索」标题+图标与它重复，不显示（2026-12-12 Tanaka）。
-            if (!onNowPlaying && vm.route != Route.Search) {
+            // 搜索页标题样式与其它页统一（2026-12-12 Tanaka 主聊天截图）：
+            // 顶栏照常显示，搜索胶囊在下面；顶栏右上角搜索图标在搜索页冗余，单独藏。
+            if (!onNowPlaying) {
                 TopBar(vm)
             }
             // 第③点：页面之间的过渡。桌面版切换视图有一段轻微的上浮 + 淡入
@@ -709,7 +710,9 @@ private fun TopBar(vm: AppViewModel) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        IconButton(Icons.Search, s.text1, { vm.go(Route.Search) })
+        if (vm.route != Route.Search) {
+            IconButton(Icons.Search, s.text1, { vm.go(Route.Search) })
+        }
         // 第⑤点：顶栏那颗齿轮删掉了。设置是低频入口，占着顶栏最右这个位置
         // 每天都会被误触；侧栏用户区右上角仍有一枚同样的齿轮，够用。
     }
