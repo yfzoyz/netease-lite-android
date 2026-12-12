@@ -1305,21 +1305,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 var batch = runCatching { Endpoints.heartList(cur.id, pid, cur.id) }.getOrDefault(emptyList())
                 var startId = cur.id
                 if (batch.none { it.id != cur.id }) {
-                    // 当前曲不在红心歌单里（从搜索/推荐播的）时官方
-                    // 拿它当种子不给歌。兜底种子从红心列表里抽——
-                    // 不能只靠 likedIds 那个界面缓存，没进过自己歌单
-                    // 时它是空的，心动就开不了（2026-12-12 Tanaka：
-                    // 心动模式只能在自己歌单播放时使用）。
-                    var pool = likedIds.entries.filter { it.value && it.key != cur.id }.map { it.key }
-                    if (pool.isEmpty()) {
-                        val uid = me?.id ?: 0L
-                        if (uid != 0L) {
-                            pool = runCatching { Endpoints.likedIds(uid) }
-                                .getOrDefault(emptySet())
-                                .filter { it != cur.id }
-                        }
-                    }
-                    val seed = pool.randomOrNull()
+                    val seed = likedIds.entries.filter { it.value && it.key != cur.id }.map { it.key }.randomOrNull()
                     if (seed != null) {
                         batch = runCatching { Endpoints.heartList(seed, pid, seed) }.getOrDefault(emptyList())
                         startId = seed
