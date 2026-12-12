@@ -181,8 +181,7 @@ private fun CommentInputBar(
                         fontSize = 13.sp,
                     )
                 },
-                singleLine = false,
-                maxLines = 3,
+                singleLine = true,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = s.bg2,
                     unfocusedContainerColor = s.bg2,
@@ -194,7 +193,7 @@ private fun CommentInputBar(
                 ),
                 shape = RoundedCornerShape(20.dp),
                 textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                modifier = Modifier.weight(1f).height(40.dp),
+                modifier = Modifier.weight(1f).height(46.dp),
             )
             Spacer(Modifier.width(8.dp))
             val canSend = draft.isNotBlank() && !sending
