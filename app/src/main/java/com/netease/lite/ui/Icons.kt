@@ -106,17 +106,18 @@ object Icons {
     val Minus = icon("minus", "M5 11h14v2H5z")
 
     val HeartFilled = icon("heart", "M12 21s-8-5.1-8-11a4.6 4.6 0 018-3.1A4.6 4.6 0 0120 10c0 5.9-8 11-8 11z")
-    /** 喜欢（空心）：官方那颗更圆更宽的 Material 心形，描边 1.9。 */
+    /** 喜欢（空心）：官方那颗更圆更宽的心形，描边 1.6（参考仓库细线比例）。 */
     val HeartOutline = icon(
         "heartOutline",
         "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
         stroke = true,
-        strokeWidth = 1.9f,
+        strokeWidth = 1.6f,
     )
 
     val Download = icon("download", "M11 3h2v9h3l-4 4-4-4h3zM5 18h14v2H5z")
     val Next = icon("next", "M15 6h2v12h-2zM5 18V6l9 6z")
-    /** 评论：描边气泡 + 两行（2026-12-12，官方同款；原来那颗实心方块气泡太丑）。 */
+    /** 评论：圆形描边气泡 + 左下小尾巴 + 两行（2026-12-12 参考
+     *  flutter_cloud_music 的 detail_icn_cmt 比例自己重画，线宽 1.5）。 */
     val Comment: ImageVector = ImageVector.Builder(
         name = "comment",
         defaultWidth = 24.dp,
@@ -126,19 +127,19 @@ object Icons {
     ).apply {
         addPath(
             pathData = PathParser().parsePathString(
-                "M20 3.5H4a2 2 0 00-2 2v10a2 2 0 002 2h2.5l3.5 3.5v-3.5h10a2 2 0 002-2v-10a2 2 0 00-2-2z",
+                "M12 3.2a8.3 8.3 0 1 0 4.8 14.3l3.4 1.1-1.1-3.3A8.3 8.3 0 0 0 12 3.2z",
             ).toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.7f,
+            strokeLineWidth = 1.5f,
             strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
             strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
         )
         addPath(
-            pathData = PathParser().parsePathString("M7 9h10M7 13h6").toNodes(),
+            pathData = PathParser().parsePathString("M8.6 9.6h6.8M8.6 13h4.4").toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.7f,
+            strokeLineWidth = 1.5f,
             strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
     }.build()
