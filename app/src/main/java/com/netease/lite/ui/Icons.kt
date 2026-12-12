@@ -132,7 +132,7 @@ object Icons {
     ).apply {
         addPath(
             pathData = PathParser().parsePathString(
-                "M12 3.2a8.3 8.3 0 1 0 4.8 14.3l3.4 1.1-1.1-3.3A8.3 8.3 0 0 0 12 3.2z",
+                "M6.7 17.9L4.6 20.9L9.6 19.4A8.3 8.3 0 1 0 6.7 17.9Z",
             ).toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
@@ -141,7 +141,7 @@ object Icons {
             strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
         )
         addPath(
-            pathData = PathParser().parsePathString("M8.6 9.6h6.8M8.6 13h4.4").toNodes(),
+            pathData = PathParser().parsePathString("M8.8 9.8h6.4M8.8 13.2h4.2").toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.5f,
