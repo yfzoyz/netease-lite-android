@@ -876,7 +876,7 @@ private fun Sidebar(vm: AppViewModel, onPick: () -> Unit) {
             SideItem(
                 Icons.HeartMode, "心动模式",
                 vm.player.repeatMode == com.netease.lite.play.Playback.HEART,
-            ) { vm.toggleHeartMode(); onPick() }
+            ) { vm.toggleHeartMode(); vm.go(Route.Queue); onPick() }
         }
         if ("radio" !in hidden) {
             SideItem(Icons.Album, "推荐歌单", vm.route is Route.Recommend) { vm.go(Route.Recommend); onPick() }
