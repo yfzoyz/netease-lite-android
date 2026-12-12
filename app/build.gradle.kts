@@ -40,7 +40,7 @@ android {
         // 会被系统当降级拦下，要先卸。
         val ciRun = System.getenv("CI_RUN_NUMBER")?.toIntOrNull()
         versionCode = if (ciRun != null) 2000 + ciRun else 39
-        versionName = if (ciRun != null) "1.2.6.$ciRun" else "1.2.5"
+        versionName = if (ciRun != null) "1.2.7.$ciRun" else "1.2.5"
     }
 
     androidResources {

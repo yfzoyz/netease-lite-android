@@ -1310,14 +1310,14 @@ fun MiniPlayer(vm: AppViewModel) {
                 Spacer(Modifier.height(2.dp))
                 Text(song.artistText, color = s.text3, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(Icons.Previous, s.text1, { vm.previous() })
+            IconButton(Icons.PlayerPrev, s.text1, { vm.previous() })
             IconButton(
-                if (vm.player.isPlaying) Icons.Pause else Icons.Play,
+                if (vm.player.isPlaying) Icons.PlayerPause else Icons.PlayerPlay,
                 s.accent,
                 { vm.toggle() },
                 size = 28.dp,
             )
-            IconButton(Icons.Next, s.text1, { vm.next() })
+            IconButton(Icons.PlayerNext, s.text1, { vm.next() })
             // 第⑥点：这里原来画着队列图标、接的却是 vm.cycleRepeat() —— 点「队列」
             // 变成了切循环模式，难怪用户说队列打不开。现在真的打开队列页；
             // 循环模式在队列页页头和「正在播放」页底部都有入口。
