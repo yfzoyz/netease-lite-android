@@ -724,9 +724,9 @@ private fun TopBar(vm: AppViewModel) {
                 Modifier
                     .weight(1f)
                     .height(40.dp)
-                    .clip(RoundedCornerShape(s.radius.dp))
+                    .clip(RoundedCornerShape(999.dp))
                     .background(s.bg2)
-                    .border(1.dp, s.line, RoundedCornerShape(s.radius.dp))
+                    .border(1.dp, s.line, RoundedCornerShape(999.dp))
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
