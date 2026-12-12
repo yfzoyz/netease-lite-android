@@ -352,7 +352,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             val current = appVersionName()
             if (compareVersion(info.latest, current) > 0) {
-                updateInfo = info.copy(current = current)
+                // 同一个版本点过「稍后再说」就不再提示，直到有更新的版本
+                // （2026-12-12 Tanaka）；手动检查不受影响。
+                if (!silent || info.latest != prefs.dismissedUpdate) {
+                    updateInfo = info.copy(current = current)
+                }
             } else if (!silent) {
                 notify("已是最新版本（v$current）")
             }
@@ -360,6 +364,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun dismissUpdate() {
+        updateInfo?.let { prefs.dismissedUpdate = it.latest }
         updateInfo = null
     }
 

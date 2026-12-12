@@ -331,6 +331,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_DRAWER_HINT, false)
         set(v) = sp.edit { putBoolean(K_DRAWER_HINT, v) }
 
+    /** 点过「稍后再说」的版本号：同一个版本不再提示，更高版本照常提示。 */
+    var dismissedUpdate: String
+        get() = sp.getString(K_DISMISSED_UPDATE, "") ?: ""
+        set(v) = sp.edit { putString(K_DISMISSED_UPDATE, v) }
+
     var lastRoute: String
         get() = sp.getString(K_LAST_ROUTE, "daily") ?: "daily"
         set(v) = sp.edit { putString(K_LAST_ROUTE, v) }
@@ -408,6 +413,7 @@ class Prefs(context: Context) {
         private const val K_SIDE_HIDDEN = "side_hidden"
         private const val K_SIDE_FOLDED = "side_folded"
         private const val K_LAST_ROUTE = "last_route"
+        private const val K_DISMISSED_UPDATE = "dismissed_update"
         private const val K_DRAWER_HINT = "drawer_hint_seen"
         private const val K_LAST_CHECKIN = "last_checkin"
         private const val K_DL_PARTS = "dl_parts"
