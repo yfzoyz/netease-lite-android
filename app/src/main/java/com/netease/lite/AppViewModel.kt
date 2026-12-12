@@ -2200,11 +2200,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var commentsTotal: Int by mutableStateOf(0)
         private set
     var commentThread: String by mutableStateOf("")
+        private set
 
     /** 楼中楼展开状态：父评论 id -> 回复列表（官方「展开 N 条回复」）。 */
     val commentFloors = mutableStateMapOf<Long, List<Comment>>()
     val commentFloorOpen = mutableStateListOf<Long>()
-        private set
 
     /**
      * 拉一页评论。
