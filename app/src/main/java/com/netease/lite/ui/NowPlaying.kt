@@ -362,13 +362,14 @@ fun NowPlayingPage(vm: AppViewModel) {
                         Spacer(Modifier.height(5.dp))
                         // 歌手 / 专辑仍可点（旧版第⑩⑬点），只是换成白字。
                         val firstArtist = song.artists.firstOrNull { it.id > 0 }
+                        // 歌手名与红心/评论同一行（2026-12-12 Tanaka 定）：
+                        // 歌手名在左、红心和评论在右。歌手名过长滚动
+                        // （NameMarquee 只在真溢出时滚，短名不动）。
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
+                            NameMarquee(
                                 song.artistText,
                                 color = Color.White.copy(alpha = 0.78f),
                                 fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false).then(
                                     if (firstArtist != null) {
                                         Modifier.clip(RoundedCornerShape(999.dp))
@@ -402,22 +403,37 @@ fun NowPlayingPage(vm: AppViewModel) {
                                     ),
                                 )
                             }
+                            Spacer(Modifier.width(10.dp))
+                            SocialIcon(
+                                if (liked) Icons.HeartFilled else Icons.HeartOutline,
+                                if (liked) Color(0xFFEC4141) else Color.White,
+                                socialCount(vm.songLikedCount),
+                                { vm.toggleLike(song) },
+                                "喜欢",
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            SocialIcon(
+                                Icons.Comment,
+                                Color.White.copy(alpha = 0.9f),
+                                socialCount(vm.songCommentCount),
+                                { vm.go(Route.Comments("song", song.id, song.name)) },
+                                "评论",
+                            )
                         }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
             }
 
-            // 进度条上方一行（2026-12-12 Tanaka 定，官方摆法）：下载在左，
-            // 红心 + 评论在右。两态都在 —— 歌词态没有歌名区，红心不能跟着消失。
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (inLyrics) {
-                    // 歌词面：下载换成「译」字开关（2026-12-12 Tanaka，官方同款）。
-                    // 圆圈描边 + 译字；开着是白底黑字，关了只剩描边。没翻译的歌
-                    // 点了也没东西可关 —— 按钮照常在，状态只影响有翻译的行。
+            // 进度条上方一行只在歌词态留（2026-12-12 Tanaka 定）：
+            // 播放页下载按钮不要了，封面态红心/评论已挪到歌手名那一行，
+            // 这一行封面态整行去掉、不留空行。歌词态没有歌名区，
+            // 左边「译」字开关、右边红心 + 评论照旧。
+            if (inLyrics) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Box(
                         Modifier.size(width = 44.dp, height = 24.dp)
                             .clip(RoundedCornerShape(50))
@@ -430,50 +446,23 @@ fun NowPlayingPage(vm: AppViewModel) {
                                         Color.White.copy(alpha = 0.8f),
                                         RoundedCornerShape(50),
                                     )
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .clickable {
-                                showTrans = !showTrans
-                                vm.prefs.showTranslation = showTrans
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "译",
-                            color = if (showTrans) Color.Black else Color.White.copy(alpha = 0.85f),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                } else {
-                    IconButton(
-                        Icons.DownloadLine,
-                        Color.White.copy(alpha = if (vm.local.has(song.id)) 0.45f else 0.85f),
-                        { vm.download(song, force = vm.local.has(song.id)) },
-                        size = 22.dp,
-                        contentDescription = if (vm.local.has(song.id)) "重新下载" else "下载",
+                                    Spacer(Modifier.weight(1f))
+                    SocialIcon(
+                        if (liked) Icons.HeartFilled else Icons.HeartOutline,
+                        if (liked) Color(0xFFEC4141) else Color.White,
+                        socialCount(vm.songLikedCount),
+                        { vm.toggleLike(song) },
+                        "喜欢",
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    SocialIcon(
+                        Icons.Comment,
+                        Color.White.copy(alpha = 0.9f),
+                        socialCount(vm.songCommentCount),
+                        { vm.go(Route.Comments("song", song.id, song.name)) },
+                        "评论",
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                // 红心 + 评论带数字（2026-12-12，官方同款：数字贴图标右上角，
-                // 一万以上「17w+」，评论过千只显示「999+」）。
-                SocialIcon(
-                    if (liked) Icons.HeartFilled else Icons.HeartOutline,
-                    if (liked) Color(0xFFEC4141) else Color.White,
-                    socialCount(vm.songLikedCount),
-                    { vm.toggleLike(song) },
-                    "喜欢",
-                )
-                Spacer(Modifier.width(10.dp))
-                SocialIcon(
-                    Icons.Comment,
-                    Color.White.copy(alpha = 0.9f),
-                    socialCount(vm.songCommentCount),
-                    { vm.go(Route.Comments("song", song.id, song.name)) },
-                    "评论",
-                )
             }
 
             // -------------------------------------------------- 进度条
