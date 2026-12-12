@@ -1094,8 +1094,8 @@ private fun SocialIcon(
             Text(
                 count,
                 color = tint,
-                // 官方图标大、数字相对小（2026-12-12 Tanaka 对照图），9sp 粗体。
-                fontSize = 9.sp,
+                // 官方图标大、数字相对小（2026-12-12 Tanaka 对照图），8sp 粗体。
+                fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.TopStart).offset(x = 19.dp, y = 2.dp),
             )
