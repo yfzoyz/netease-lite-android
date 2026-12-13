@@ -400,7 +400,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                         { vm.toggleLike(song) },
                         "喜欢",
                         countOffsetX = 21.dp,
-                        bite = false,
                     )
                     Spacer(Modifier.width(14.dp))
                     SocialIcon(
@@ -462,7 +461,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                         { vm.toggleLike(song) },
                         "喜欢",
                         countOffsetX = 21.dp,
-                        bite = false,
                     )
                     Spacer(Modifier.width(10.dp))
                     SocialIcon(
@@ -1078,10 +1076,10 @@ private fun SocialIcon(
                                 drawContent()
                                 drawCircle(
                                     color = Color.Black,
-                                    radius = 6.dp.toPx(),
+                                    radius = 9.dp.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
-                                        size.width - 2.dp.toPx(),
-                                        0.dp.toPx(),
+                                        size.width - 4.dp.toPx(),
+                                        1.dp.toPx(),
                                     ),
                                     blendMode = BlendMode.Clear,
                                 )
