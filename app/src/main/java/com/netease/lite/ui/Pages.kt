@@ -660,6 +660,7 @@ private fun PageHero(
     date: String? = null,
     dateSub: String = "",
     actions: @Composable () -> Unit = {},
+    actionsBelow: Boolean = false,
 ) {
     val s = skin
     val hero = s.style.hero
@@ -707,7 +708,7 @@ private fun PageHero(
     // 偏移量按「框的短边 × 1/26」算，和封面那一档完全同比例。
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         HardShadowBox(offset = hero.hardShadow, radius = s.radii.lgDp, shadowColor = s.text0) {
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(shape)
@@ -739,8 +740,8 @@ private fun PageHero(
                         top = 14.dp,
                         bottom = 14.dp,
                     ),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
             if (date != null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
@@ -776,8 +777,15 @@ private fun PageHero(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            actions()
+            if (!actionsBelow) {
+                Spacer(Modifier.width(10.dp))
+                actions()
+            }
+            }
+            if (actionsBelow) {
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
+            }
             }
         }
     }
@@ -797,17 +805,14 @@ fun DailyPage(vm: AppViewModel) {
                 subtitle = "每天 6:00 更新，为你推荐 ${vm.dailySongs.size} 首歌曲",
                 date = today.dayOfMonth.toString(),
                 dateSub = "${today.monthValue}月 · 周$week",
-                actions = {},
+                // 播放全部在框内文字下面一行，标题不被挤截断（2026-12-14 Tanaka）。
+                actionsBelow = true,
+                actions = {
+                    PillButton("播放全部", primary = true) {
+                        vm.playSongs(vm.dailySongs, 0, -1, "每日推荐")
+                    }
+                },
             )
-            // 播放全部移到框下面一行，标题文字占满宽度不被挤截断（2026-12-14 Tanaka）。
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                PillButton("播放全部", primary = true) {
-                    vm.playSongs(vm.dailySongs, 0, -1, "每日推荐")
-                }
-            }
         }
     }
 }
