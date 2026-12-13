@@ -1107,6 +1107,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
     var copyLine by remember { mutableStateOf(-1) }
     var manualUntil by remember { mutableStateOf(0L) }
     var readyIndex by remember { mutableStateOf(-1) }
+    var showReady by remember { mutableStateOf(false) }
 
     if (lines.isEmpty()) {
         Box(
@@ -1280,8 +1281,11 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
         LaunchedEffect(listState.isScrollInProgress) {
             if (listState.isScrollInProgress) {
                 manualUntil = Long.MAX_VALUE
+                showReady = true
             } else if (manualUntil == Long.MAX_VALUE) {
                 manualUntil = System.currentTimeMillis() + 1000
+                kotlinx.coroutines.delay(1000)
+                showReady = false
             }
         }
         LaunchedEffect(listState) {
@@ -1361,7 +1365,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                     val glow = s.style.lyricGlow
                     Text(
                         line.text.ifBlank { "♪" },
-                        color = if (on) Color.White else if (i == readyIndex && System.currentTimeMillis() < manualUntil) Color.White.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.35f),
+                        color = if (on) Color.White else if (i == readyIndex && showReady) Color.White.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.35f),
                         fontSize = fs.sp,
                         fontWeight = FontWeight.Normal,
                         textAlign = TextAlign.Center,
@@ -1402,10 +1406,8 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                 }
             }
         }
-    }
-
     // 手动滑动中间线（react-netease-music 同款）：点线跳到该句。
-    if (readyIndex in lines.indices && System.currentTimeMillis() < manualUntil) {
+    if (readyIndex in lines.indices && showReady) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp)
@@ -1415,6 +1417,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                     ) {
                         vm.seekTo(lines[readyIndex].timeMs)
                         manualUntil = 0L
+                        showReady = false
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1425,6 +1428,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                 Text(fmtDuration(lines[readyIndex].timeMs), color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
             }
         }
+    }
     }
 
     // 长按某句歌词后的复制面板（用户 m09508 第⑦点）。
