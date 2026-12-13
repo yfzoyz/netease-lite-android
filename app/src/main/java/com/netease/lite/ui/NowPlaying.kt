@@ -1075,10 +1075,10 @@ private fun SocialIcon(
                                 drawContent()
                                 drawCircle(
                                     color = Color.Black,
-                                    radius = 9.dp.toPx(),
+                                    radius = 6.dp.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
-                                        size.width - 4.dp.toPx(),
-                                        1.dp.toPx(),
+                                        size.width - 2.dp.toPx(),
+                                        0.dp.toPx(),
                                     ),
                                     blendMode = BlendMode.Clear,
                                 )
