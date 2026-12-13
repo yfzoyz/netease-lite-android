@@ -1376,7 +1376,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 preHeart = Triple(player.queue, player.contextId, player.contextName)
                 heartPlaylistId = pid
                 heartStartId = startId
-                heartAddedIds = fresh.map { it.id }.toSet()
+                // 双星只标心动推荐进来、原本不在红心歌单的歌；红心自己的歌不标（官方区分）。
+                heartAddedIds = fresh.filter { likedIds[it.id] != true }.map { it.id }.toSet()
                 player.swapQueueKeepingCurrent(listOf(cur) + fresh, 0, pid, "心动模式")
                 player.setRepeat(Playback.HEART)
                 syncSessionUi()
@@ -1432,7 +1433,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val have = player.queue.map { it.id }.toSet()
                 val fresh = batch.filter { it.id !in have }
                 val added = fresh.ifEmpty { batch }
-                heartAddedIds = heartAddedIds + added.map { it.id }
+                heartAddedIds = heartAddedIds + added.filter { likedIds[it.id] != true }.map { it.id }
                 player.appendToQueue(added)
             } finally {
                 heartBusy = false

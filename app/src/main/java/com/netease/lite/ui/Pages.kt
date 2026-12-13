@@ -783,7 +783,7 @@ private fun PageHero(
             }
             }
             if (actionsBelow) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
             }
             }
@@ -802,7 +802,7 @@ fun DailyPage(vm: AppViewModel) {
             val week = listOf("一", "二", "三", "四", "五", "六", "日")[today.dayOfWeek.value - 1]
             PageHero(
                 title = "根据你的口味生成",
-                subtitle = "每天 6:00 更新，为你推荐 ${vm.dailySongs.size} 首歌曲",
+                subtitle = "每天 6:00 更新\n为你推荐 ${vm.dailySongs.size} 首歌曲",
                 date = today.dayOfMonth.toString(),
                 dateSub = "${today.monthValue}月 · 周$week",
                 // 播放全部在框内文字下面一行，标题不被挤截断（2026-12-14 Tanaka）。

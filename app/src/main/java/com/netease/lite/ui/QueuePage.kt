@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -187,14 +188,10 @@ private fun QueueRow(
                 )
                 if (heartAdded) {
                     Spacer(Modifier.width(4.dp))
-                    // 双星：一大一小，小的在右上角（官方同款）。
-                    Box {
-                        Text("✦", color = s.accent, fontSize = 10.sp)
-                        Text(
-                            "✦", color = s.accent, fontSize = 6.sp,
-                            modifier = Modifier.align(Alignment.TopEnd).padding(start = 8.dp),
-                        )
-                    }
+                    androidx.compose.material3.Icon(
+                        Icons.SparklePair, null, tint = s.accent,
+                        modifier = Modifier.size(14.dp),
+                    )
                 }
             }
         }
