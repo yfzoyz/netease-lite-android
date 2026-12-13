@@ -401,7 +401,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         "喜欢",
                         countOffsetX = 21.dp,
                     )
-                    Spacer(Modifier.width(2.dp))
+                    Spacer(Modifier.width(14.dp))
                     SocialIcon(
                         Icons.Comment,
                         Color.White.copy(alpha = 0.9f),
