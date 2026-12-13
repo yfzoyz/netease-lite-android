@@ -1061,7 +1061,7 @@ private fun SocialIcon(
     ) {
         Icon(
             icon, null, tint = tint,
-            modifier = Modifier.size(28.dp).align(Alignment.CenterStart)
+            modifier = Modifier.size(30.dp).align(Alignment.CenterStart)
                 // 苹果标式咬口（2026-12-12 Tanaka 对照官方）：有数字时
                 // 在图标右上角咬一个圆缺口，数字坐在缺口里。
                 .then(
@@ -1090,9 +1090,9 @@ private fun SocialIcon(
                 count,
                 color = tint,
                 // 官方图标大、数字相对小（2026-12-12 Tanaka 对照图），8sp 粗体。
-                fontSize = 8.sp,
+                fontSize = 7.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopStart).offset(x = 21.dp, y = 4.dp),
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 23.dp, y = 5.dp),
             )
         }
     }
