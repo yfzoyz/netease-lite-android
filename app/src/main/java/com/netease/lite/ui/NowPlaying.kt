@@ -1092,7 +1092,7 @@ private fun SocialIcon(
                 // 官方图标大、数字相对小（2026-12-12 Tanaka 对照图），8sp 粗体。
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopStart).offset(x = 19.dp, y = 2.dp),
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 21.dp, y = 4.dp),
             )
         }
     }
