@@ -190,7 +190,7 @@ private fun QueueRow(
                     Spacer(Modifier.width(4.dp))
                     androidx.compose.material3.Icon(
                         Icons.SparklePair, null, tint = s.accent,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(17.dp),
                     )
                 }
             }

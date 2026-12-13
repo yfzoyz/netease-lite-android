@@ -783,7 +783,7 @@ private fun PageHero(
             }
             }
             if (actionsBelow) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(0.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
             }
             }
