@@ -63,15 +63,24 @@ object Icons {
     ).apply {
         addPath(
             pathData = PathParser().parsePathString(
-                "M11.4 20.4C6 16.8 3 13.7 3 10 3 7 5.2 4.8 7.8 4.8c1.6 0 3 .8 3.6 2.1.6-1.3 2-2.1 3.6-2.1 1.2 0 2.3.5 3.1 1.3",
+                "M11.2 20.2C6.2 16.9 3.4 13.9 3.4 10.4 3.4 7.6 5.4 5.5 7.8 5.5c1.4 0 2.7.7 3.4 1.9.7-1.2 2-1.9 3.4-1.9 2.4 0 4.4 2.1 4.4 4.9 0 3.5-2.8 6.5-7.8 9.8z",
             ).toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.7f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
         )
         addPath(
             pathData = PathParser().parsePathString(
-                "M11.4 9.2c.18 1.9.55 2.75 2.2 3.2-1.65.45-2.02 1.3-2.2 3.2-.18-1.9-.55-2.75-2.2-3.2 1.65-.45 2.02-1.3 2.2-3.2zM19.6 2.8c.1 1.05.3 1.5 1.2 1.75-.9.25-1.1.7-1.2 1.75-.1-1.05-.3-1.5-1.2-1.75.9-.25 1.1-.7 1.2-1.75zM20.8 8.2c1.1 1.2 1.6 2.6 1.6 4.2 0 3.7-3.6 6.8-8.6 10.2",
+                "M11.2 9.4c.16 1.7.5 2.45 2 2.85-1.5.4-1.84 1.15-2 2.85-.16-1.7-.5-2.45-2-2.85 1.5-.4 1.84-1.15 2-2.85z",
+            ).toNodes(),
+            fill = SolidColor(Color.Black),
+            stroke = null,
+        )
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M19.8 2.6c.09.95.27 1.35 1.1 1.6-.83.25-1.01.65-1.1 1.6-.09-.95-.27-1.35-1.1-1.6.83-.25 1.01-.65 1.1-1.6z",
             ).toNodes(),
             fill = SolidColor(Color.Black),
             stroke = null,
@@ -132,7 +141,7 @@ object Icons {
     ).apply {
         addPath(
             pathData = PathParser().parsePathString(
-                "M6.7 17.9L4.6 20.9L9.6 19.4A8.3 8.3 0 1 0 6.7 17.9Z",
+                "M5.2 18.6c-.7 1-.9 2.1-.8 3.2 1.6-.3 3-.9 4.2-1.7A8.2 8.2 0 1 0 5.2 18.6Z",
             ).toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
