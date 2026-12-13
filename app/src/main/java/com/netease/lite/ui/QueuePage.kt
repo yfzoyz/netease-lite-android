@@ -187,7 +187,14 @@ private fun QueueRow(
                 )
                 if (heartAdded) {
                     Spacer(Modifier.width(4.dp))
-                    Text("✦✦", color = s.accent, fontSize = 8.sp)
+                    // 双星：一大一小，小的在右上角（官方同款）。
+                    Box {
+                        Text("✦", color = s.accent, fontSize = 10.sp)
+                        Text(
+                            "✦", color = s.accent, fontSize = 6.sp,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(start = 8.dp),
+                        )
+                    }
                 }
             }
         }
