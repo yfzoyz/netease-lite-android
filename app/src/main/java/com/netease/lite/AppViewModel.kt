@@ -1262,6 +1262,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val liked = playlists.firstOrNull { it.isLiked }
         if (liked != null && (contextId == liked.id || contextName == "我喜欢的音乐")) return
         preHeart = null
+        heartAddedIds = emptySet()
         player.setRepeat(Playback.REPEAT_ORDER)
         syncSessionUi()
     }
@@ -1334,6 +1335,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var heartStartId = 0L
     private var heartBusy = false
 
+    /** 心动模式加进队列的歌，队列里歌手后双星标区分（2026-12-14 Tanaka）。 */
+    var heartAddedIds by mutableStateOf<Set<Long>>(emptySet())
+        private set
+
     /**
      * 开心动模式：以当前这首为种子问官方要一批「红心 + 相似推荐」，
      * 接在当前曲后面，当前曲不断。
@@ -1371,6 +1376,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 preHeart = Triple(player.queue, player.contextId, player.contextName)
                 heartPlaylistId = pid
                 heartStartId = startId
+                heartAddedIds = fresh.map { it.id }.toSet()
                 player.swapQueueKeepingCurrent(listOf(cur) + fresh, 0, pid, "心动模式")
                 player.setRepeat(Playback.HEART)
                 syncSessionUi()
@@ -1386,6 +1392,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val cur = player.currentSong
         val back = preHeart
         preHeart = null
+        heartAddedIds = emptySet()
         if (cur != null && back != null && back.first.isNotEmpty()) {
             val at = back.first.indexOfFirst { it.id == cur.id }
             if (at >= 0) {
@@ -1424,7 +1431,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (batch.isEmpty() || player.repeatMode != Playback.HEART) return@launch
                 val have = player.queue.map { it.id }.toSet()
                 val fresh = batch.filter { it.id !in have }
-                player.appendToQueue(fresh.ifEmpty { batch })
+                val added = fresh.ifEmpty { batch }
+                heartAddedIds = heartAddedIds + added.map { it.id }
+                player.appendToQueue(added)
             } finally {
                 heartBusy = false
             }
