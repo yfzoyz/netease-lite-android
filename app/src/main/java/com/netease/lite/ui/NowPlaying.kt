@@ -61,6 +61,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -1104,6 +1105,8 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
     val listState = rememberLazyListState()
     // 长按哪一句要复制（用户 m09508 第⑦点）。-1 表示没弹面板。
     var copyLine by remember { mutableStateOf(-1) }
+    var manualUntil by remember { mutableStateOf(0L) }
+    var readyIndex by remember { mutableStateOf(-1) }
 
     if (lines.isEmpty()) {
         Box(
@@ -1197,6 +1200,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
         //    （电脑端实测留下 5~9px 永久偏差）。这里用 `Float` 自己记位置。
         LaunchedEffect(active) {
             if (active < 0) return@LaunchedEffect
+            if (listState.isScrollInProgress || System.currentTimeMillis() < manualUntil) return@LaunchedEffect
             val info = listState.layoutInfo
             val item = info.visibleItemsInfo.firstOrNull { it.index == active }
             if (item == null) {
@@ -1273,6 +1277,21 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
             }
         }
 
+        LaunchedEffect(listState.isScrollInProgress) {
+            if (listState.isScrollInProgress) {
+                manualUntil = Long.MAX_VALUE
+            } else if (manualUntil == Long.MAX_VALUE) {
+                manualUntil = System.currentTimeMillis() + 1000
+            }
+        }
+        LaunchedEffect(listState) {
+            snapshotFlow { listState.layoutInfo }.collect { info ->
+                val vc = (info.viewportStartOffset + info.viewportEndOffset) / 2
+                readyIndex = info.visibleItemsInfo.minByOrNull {
+                    kotlin.math.abs(it.offset + it.size / 2 - vc)
+                }?.index ?: -1
+            }
+        }
         LazyColumn(
             state = listState,
             // 点空白切回封面（2026-12-12 改版）：歌词行自己的 combinedClickable
@@ -1286,8 +1305,8 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
             // 现在歌词态整屏都是歌词，半高留白正好让第一句和最后一句都能停在正中，
             // 和官方一样。减 20dp 是让行中心而不是行顶落在中线上。
             contentPadding = PaddingValues(
-                start = 28.dp,
-                end = 28.dp,
+                start = 52.dp,
+                end = 52.dp,
                 top = (maxHeight / 2 - 20.dp).coerceAtLeast(12.dp),
                 bottom = (maxHeight / 2 - 20.dp).coerceAtLeast(12.dp),
             ),
@@ -1310,16 +1329,7 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                         )
                         // 高亮句圆角底 (2026-12-12, 官方同款): 白底 7%,
                         // 左右 12dp、上下 6dp, 行与行之间仍留 7dp 空隙。
-                        .then(
-                            if (on) {
-                                Modifier
-                                    .background(Color.White.copy(alpha = 0.07f), RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .padding(vertical = 7.dp),
+                        .padding(vertical = 8.dp),
                 ) {
                     // 第⑨b点：正在唱的那一句**只加粗放大、颜色不变**。
                     //
@@ -1344,16 +1354,16 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                     // `.lyric-line.active { font-weight: 700 }` 一致，层级靠字号
                     // 和颜色拉，不靠字重硬顶。
                     val fs by animateFloatAsState(
-                        targetValue = if (on) 18f else 14.5f,
+                        targetValue = 15f,
                         animationSpec = tween(420, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
                         label = "lyricFontSize",
                     )
                     val glow = s.style.lyricGlow
                     Text(
                         line.text.ifBlank { "♪" },
-                        color = if (on) Color.White else Color.White.copy(alpha = 0.52f),
+                        color = if (on) Color.White else if (i == readyIndex && System.currentTimeMillis() < manualUntil) Color.White.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.35f),
                         fontSize = fs.sp,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = FontWeight.Normal,
                         textAlign = TextAlign.Center,
                         lineHeight = (fs * 1.6f).sp,
                         // 只有深色底那几款给当前句加发光（见 SkinStyle.lyricGlow）。
@@ -1375,13 +1385,13 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                     if (trans.isNotEmpty()) {
                         Spacer(Modifier.height(2.dp))
                         val tfs by animateFloatAsState(
-                            targetValue = if (on) 18f * 0.80f else 14.5f * 0.80f,
+                            targetValue = 13f,
                             animationSpec = tween(420, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
                             label = "lyricTransFontSize",
                         )
                         Text(
                             trans,
-                            color = if (on) Color.White.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.42f),
+                            color = if (on) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.35f),
                             fontSize = tfs.sp,
                             fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                             textAlign = TextAlign.Center,
@@ -1390,6 +1400,29 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                         )
                     }
                 }
+            }
+        }
+    }
+
+    // 手动滑动中间线（react-netease-music 同款）：点线跳到该句。
+    if (readyIndex in lines.indices && System.currentTimeMillis() < manualUntil) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        vm.seekTo(lines[readyIndex].timeMs)
+                        manualUntil = 0L
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("▶", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f).height(1.dp).background(Color.White.copy(alpha = 0.3f)))
+                Spacer(Modifier.width(10.dp))
+                Text(fmtDuration(lines[readyIndex].timeMs), color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
             }
         }
     }
