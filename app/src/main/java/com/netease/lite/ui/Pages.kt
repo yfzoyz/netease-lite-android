@@ -768,23 +768,36 @@ private fun PageHero(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(5.dp))
-                Text(
-                    subtitle,
-                    color = bodyColor,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (actionsBelow) {
+                    // 按钮与两行小字并排水平居中（2026-12-14 Tanaka）。
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            subtitle,
+                            color = bodyColor,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        actions()
+                    }
+                } else {
+                    Text(
+                        subtitle,
+                        color = bodyColor,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (!actionsBelow) {
                 Spacer(Modifier.width(10.dp))
                 actions()
             }
-            }
-            if (actionsBelow) {
-                Spacer(Modifier.height(0.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
             }
             }
         }
