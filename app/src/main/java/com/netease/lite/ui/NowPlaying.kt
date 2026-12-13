@@ -400,6 +400,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         { vm.toggleLike(song) },
                         "喜欢",
                         countOffsetX = 21.dp,
+                        bite = false,
                     )
                     Spacer(Modifier.width(14.dp))
                     SocialIcon(
@@ -461,6 +462,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         { vm.toggleLike(song) },
                         "喜欢",
                         countOffsetX = 21.dp,
+                        bite = false,
                     )
                     Spacer(Modifier.width(10.dp))
                     SocialIcon(
@@ -1052,6 +1054,7 @@ private fun SocialIcon(
     onClick: () -> Unit,
     contentDescription: String,
     countOffsetX: androidx.compose.ui.unit.Dp = 17.dp,
+    bite: Boolean = true,
 ) {
     // 2026-12-12 Tanaka 对照官方截图定：数字小字叠在图标右上角，
     // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
@@ -1068,7 +1071,7 @@ private fun SocialIcon(
                 // 苹果标式咬口（2026-12-12 Tanaka 对照官方）：有数字时
                 // 在图标右上角咬一个圆缺口，数字坐在缺口里。
                 .then(
-                    if (count.isNotEmpty()) {
+                    if (count.isNotEmpty() && bite) {
                         Modifier
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             .drawWithContent {
