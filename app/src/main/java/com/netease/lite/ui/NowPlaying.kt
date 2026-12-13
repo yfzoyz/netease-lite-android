@@ -399,6 +399,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
+                        countOffsetX = 23.dp,
                     )
                     Spacer(Modifier.width(2.dp))
                     SocialIcon(
@@ -459,6 +460,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
+                        countOffsetX = 23.dp,
                     )
                     Spacer(Modifier.width(10.dp))
                     SocialIcon(
@@ -1049,6 +1051,7 @@ private fun SocialIcon(
     count: String,
     onClick: () -> Unit,
     contentDescription: String,
+    countOffsetX: androidx.compose.ui.unit.Dp = 19.dp,
 ) {
     // 2026-12-12 Tanaka 对照官方截图定：数字小字叠在图标右上角，
     // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
@@ -1092,7 +1095,7 @@ private fun SocialIcon(
                 // 官方图标大、数字相对小（2026-12-12 Tanaka 对照图），8sp 粗体。
                 fontSize = 7.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopStart).offset(x = 19.dp, y = 5.dp),
+                modifier = Modifier.align(Alignment.TopStart).offset(x = countOffsetX, y = 5.dp),
             )
         }
     }
