@@ -67,7 +67,7 @@ object Icons {
             ).toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.7f,
+            strokeLineWidth = 1.5f,
             strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
             strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
         )
@@ -80,7 +80,7 @@ object Icons {
         )
         addPath(
             pathData = PathParser().parsePathString(
-                "M19.8 2.6c.09.95.27 1.35 1.1 1.6-.83.25-1.01.65-1.1 1.6-.09-.95-.27-1.35-1.1-1.6.83-.25 1.01-.65 1.1-1.6z",
+                "M19.9 1.9c.13 1.35.4 1.95 1.6 2.3-1.2.35-1.47.95-1.6 2.3-.13-1.35-.4-1.95-1.6-2.3 1.2-.35 1.47-.95 1.6-2.3z",
             ).toNodes(),
             fill = SolidColor(Color.Black),
             stroke = null,
@@ -118,12 +118,12 @@ object Icons {
     // 共用同一条路径，只差填充/描边，点下去不许变大变小。
     val HeartFilled = icon(
         "heart",
-        "M12 20.6C6.1 16.7 2.7 13.4 2.7 9.4 2.7 6.2 5.1 3.9 7.9 3.9c1.7 0 3.3.9 4.1 2.4.8-1.5 2.4-2.4 4.1-2.4 2.8 0 5.2 2.3 5.2 5.5 0 4-3.4 7.3-9.3 11.2Z",
+        "M12 20.8C5.8 16.8 2.2 13.4 2.2 9.3 2.2 6 4.7 3.7 7.7 3.7c1.8 0 3.4.9 4.3 2.5.9-1.6 2.5-2.5 4.3-2.5 3 0 5.5 2.3 5.5 5.6 0 4.1-3.6 7.5-9.8 11.5Z",
     )
     /** 喜欢（空心）：官方那颗更圆更宽的心形，描边 1.6（参考仓库细线比例）。 */
     val HeartOutline = icon(
         "heartOutline",
-        "M12 20.6C6.1 16.7 2.7 13.4 2.7 9.4 2.7 6.2 5.1 3.9 7.9 3.9c1.7 0 3.3.9 4.1 2.4.8-1.5 2.4-2.4 4.1-2.4 2.8 0 5.2 2.3 5.2 5.5 0 4-3.4 7.3-9.3 11.2Z",
+        "M12 20.8C5.8 16.8 2.2 13.4 2.2 9.3 2.2 6 4.7 3.7 7.7 3.7c1.8 0 3.4.9 4.3 2.5.9-1.6 2.5-2.5 4.3-2.5 3 0 5.5 2.3 5.5 5.6 0 4.1-3.6 7.5-9.8 11.5Z",
         stroke = true,
         strokeWidth = 1.6f,
     )
@@ -150,7 +150,7 @@ object Icons {
             strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
         )
         addPath(
-            pathData = PathParser().parsePathString("M8.8 9.8h6.4M8.8 13.2h4.2").toNodes(),
+            pathData = PathParser().parsePathString("M8.6 9.9h4.6M8.6 13.3h6.2").toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.5f,
