@@ -797,12 +797,17 @@ fun DailyPage(vm: AppViewModel) {
                 subtitle = "每天 6:00 更新，为你推荐 ${vm.dailySongs.size} 首歌曲",
                 date = today.dayOfMonth.toString(),
                 dateSub = "${today.monthValue}月 · 周$week",
-                actions = {
-                    PillButton("播放全部", primary = true) {
-                        vm.playSongs(vm.dailySongs, 0, -1, "每日推荐")
-                    }
-                },
+                actions = {},
             )
+            // 播放全部移到框下面一行，标题文字占满宽度不被挤截断（2026-12-14 Tanaka）。
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                PillButton("播放全部", primary = true) {
+                    vm.playSongs(vm.dailySongs, 0, -1, "每日推荐")
+                }
+            }
         }
     }
 }
