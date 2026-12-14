@@ -203,7 +203,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 顶栏下方留 84dp 再开始放图（对照官方：图顶在顶栏下面、
                 // 图底在六成处），上沿也从底色溶进来，不再是硬切的图片顶边。
                 Box(
-                    Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH)
+                    Modifier.fillMaxWidth().padding(top = 124.dp).height(coverH)
 ,
                     contentAlignment = Alignment.Center,
                 ) {
