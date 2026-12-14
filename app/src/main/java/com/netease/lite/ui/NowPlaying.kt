@@ -769,18 +769,19 @@ countOffsetX = 17.5.dp,
 @Composable
 private fun rememberCoverColors(url: String?): Pair<Color, Color> {
     val ctx = LocalContext.current
-    val fallback = Color(0xFF2A2A2E)
-    var colors by remember { mutableStateOf(fallback to fallback) }
+    // 官方兜底渐变 (utils/am.e): #4C4C4D -> #1E1E1F
+    val fallback = Color(0xFF4C4C4D) to Color(0xFF1E1E1F)
+    var colors by remember { mutableStateOf(fallback) }
     LaunchedEffect(url) {
         if (url.isNullOrEmpty()) {
-            colors = fallback to fallback
+            colors = fallback
             return@LaunchedEffect
         }
         val bmp = withContext(Dispatchers.IO) {
             runCatching {
                 val req = ImageRequest.Builder(ctx)
-                    .data(sizedCoverUrl(url, 20.dp))
-                    .size(96, 96)
+                    .data(sizedCoverUrl(url, 400.dp))
+                    .size(512, 512)
                     .allowHardware(false)
                     .build()
                 (Coil.imageLoader(ctx).execute(req).drawable as? BitmapDrawable)?.bitmap
@@ -788,66 +789,140 @@ private fun rememberCoverColors(url: String?): Pair<Color, Color> {
         }
         if (bmp != null) {
             withContext(Dispatchers.Default) {
-                val top = dominantColor(bmp, 0f, 0.40f, 0.85f, 0.28f..0.55f)
-                val bottom = dominantColor(bmp, 0.60f, 1f, 0.72f, 0.16f..0.40f)
-                if (top != null && bottom != null) colors = top to bottom
+                officialCoverGradient(bmp)?.let { colors = it }
             }
         }
     }
     return colors
 }
 
-private fun dominantColor(
-    bmp: Bitmap,
-    yFrom: Float,
-    yTo: Float,
-    valueScale: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-): Color? {
-    val small = if (bmp.width > 64 || bmp.height > 64) {
-        Bitmap.createScaledBitmap(bmp, 64, 64, true)
-    } else {
-        bmp
-    }
-    // 桶 -> [得分, R和, G和, B和, 像素数]；只统计 yFrom..yTo 行。
-    val buckets = HashMap<Int, DoubleArray>()
-    val px = IntArray(small.width * small.height)
-    small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
-    val hsv = FloatArray(3)
-    val y0 = (small.height * yFrom).toInt()
-    val y1 = (small.height * yTo).toInt().coerceAtMost(small.height)
-    for (y in y0 until y1) {
-        for (x in 0 until small.width) {
-            val p = px[y * small.width + x]
-            if (android.graphics.Color.alpha(p) < 200) continue
-            val r = android.graphics.Color.red(p)
-            val g = android.graphics.Color.green(p)
-            val b = android.graphics.Color.blue(p)
-            android.graphics.Color.RGBToHSV(r, g, b, hsv)
-            val v = hsv[2]
-            // 阴影/高光降权，但不剔除：整张都是深色的封面也得有个颜色出来。
-            val lumWeight = when {
-                v < 0.08f || v > 0.94f -> 0.25
-                v < 0.16f || v > 0.86f -> 0.6
-                else -> 1.0
+/**
+ * 官方底图取色 (2026-12-15 扒官方 9.6.43):
+ * utils/cm 取色任务 Palette.clearFilters().maximumColorCount(16),
+ * cg/h.e 选主色, utils/am.b 按明度修饱和度, utils/am.d 由主色 HSL
+ * 生成顶部/底部两档渐变。参数照官方原值, 不再用自创的分桶取色。
+ */
+private fun officialCoverGradient(bmp: Bitmap): Pair<Color, Color>? {
+    val palette = androidx.palette.graphics.Palette.from(bmp)
+        .clearFilters().maximumColorCount(16).generate()
+    val picked = pickOfficialSwatchColor(palette)
+    if (picked == 0) return null
+    val hsl = adjustOfficialSaturation(picked)
+    return officialGradientColors(hsl)
+}
+
+/** cg/h.e: 在 Palette 色板里挑主色。 */
+private fun pickOfficialSwatchColor(palette: androidx.palette.graphics.Palette): Int {
+    val swatches = palette.swatches.sortedByDescending { it.population }
+    val total = swatches.sumOf { it.population }.toFloat()
+    if (total <= 0f) return 0
+    val vibrant = palette.vibrantSwatch
+    if (vibrant != null && vibrant.population / total >= 0.4f) return vibrant.rgb
+    val dominant = palette.dominantSwatch ?: return 0
+    if (dominant.population / total >= 0.9f) return dominant.rgb
+    if (swatches.size <= 1) return dominant.rgb
+    fun similarPopulation(target: androidx.palette.graphics.Palette.Swatch): Int =
+        swatches.filter { sw ->
+            sw != null &&
+                inCircularRange(kotlin.math.roundToInt(target.hsl[0]), kotlin.math.roundToInt(sw.hsl[0]), 360, 10) &&
+                inCircularRange(kotlin.math.roundToInt(target.hsl[1] * 100), kotlin.math.roundToInt(sw.hsl[1] * 100), 100, 40) &&
+                inCircularRange(kotlin.math.roundToInt(target.hsl[2] * 100), kotlin.math.roundToInt(sw.hsl[2] * 100), 100, 30)
+        }.sumOf { it.population }
+    fun valid(s: Float, l: Float): Boolean =
+        if (l in 0.1f..0.85f && s > 0.05f) true
+        else l in 0.85f..0.9f && s > 0.15f
+    val second = swatches[1]
+    val popDominant = similarPopulation(dominant)
+    val popSecond = similarPopulation(second)
+    if (swatches.size <= 2) {
+        if (!valid(dominant.hsl[1], dominant.hsl[2]) || popSecond > popDominant) {
+            return if (!valid(second.hsl[1], second.hsl[2]) || popSecond < popDominant * 0.4f) {
+                dominant.rgb
+            } else {
+                second.rgb
             }
-            val key = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
-            val e = buckets.getOrPut(key) { DoubleArray(5) }
-            e[0] += lumWeight * (1.0 + hsv[1] * 1.5)
-            e[1] += r; e[2] += g; e[3] += b; e[4] += 1.0
+        }
+        return dominant.rgb
+    }
+    val third = swatches[2]
+    val popThird = similarPopulation(third)
+    if (valid(dominant.hsl[1], dominant.hsl[2]) && popSecond <= popDominant && popThird <= popDominant) {
+        return dominant.rgb
+    }
+    if (valid(second.hsl[1], second.hsl[2]) && popSecond >= popDominant * 0.4f && popSecond >= popThird) {
+        return second.rgb
+    }
+    if (valid(third.hsl[1], third.hsl[2]) && popThird >= popDominant * 0.4f) {
+        return third.rgb
+    }
+    if (valid(second.hsl[1], second.hsl[2]) && popSecond >= popDominant * 0.4f) {
+        return second.rgb
+    }
+    val candidates = listOf(dominant to popDominant, second to popSecond, third to popThird)
+        .filter { valid(it.first.hsl[1], it.first.hsl[2]) && dominant.population >= 8 }
+        .sortedByDescending { it.second }
+    return candidates.firstOrNull()?.first?.rgb ?: dominant.rgb
+}
+
+/** cg/h.f: 环形区间判断 (色相绕圈)。 */
+private fun inCircularRange(target: Int, current: Int, totalRange: Int, range: Int): Boolean {
+    if (target >= 0 && target < range) {
+        if (current >= 0 && current <= target + range) return true
+        if (target + totalRange - range <= current && current <= totalRange) return true
+    } else if (range <= target && target <= totalRange - range) {
+        if (current <= target + range && target - range <= current) return true
+    } else if (totalRange - range <= target && target <= totalRange) {
+        if (target - range <= current && current <= totalRange) return true
+        if (current >= 0 && current <= target - totalRange + range) return true
+    }
+    return false
+}
+
+/** utils/am.b: 按明度区间修饱和度, 返回修好的 HSL。 */
+private fun adjustOfficialSaturation(color: Int): FloatArray {
+    val hsl = FloatArray(3)
+    androidx.core.graphics.ColorUtils.colorToHSL(color, hsl)
+    val l = hsl[2]
+    val li = kotlin.math.roundToInt(l * 100)
+    hsl[1] = when {
+        li in 1 until 5 -> hsl[1] / ((kotlin.math.abs(1f - l) / l) * 0.5f)
+        li in 5 until 15 -> hsl[1] / (((kotlin.math.abs(0.5f - l) * 100f) * kotlin.math.abs(0.5f - l) * 100f / 800f) - l)
+        li in 15 until 20 -> hsl[1] / ((kotlin.math.abs(0.5f - l) * 100f) * kotlin.math.abs(0.5f - l) * 100f / 800f)
+        li in 20 until 71 -> hsl[1]
+        li in 71 until 96 -> hsl[1] / (((kotlin.math.abs(0.5f - l) * 100f) * kotlin.math.abs(0.5f - l) * 100f / 800f) * 2f)
+        li in 96 until 100 -> hsl[1] / ((l / (1f - l)) * 0.5f)
+        else -> 0f
+    }
+    return hsl
+}
+
+/** utils/am.d: 由主色 HSL 生成顶部/底部渐变色 (只改明度)。 */
+private fun officialGradientColors(hsl: FloatArray): Pair<Color, Color> {
+    val li = kotlin.math.roundToInt(hsl[2] * 100)
+    val topL: Float
+    val bottomL: Float
+    when {
+        li < 20 -> {
+            var top = 0.2f * li + 18f + li / 100f
+            if (top > 20f) top--
+            topL = top / 100f
+            bottomL = (0.1f * li + 8f + li / 100f) / 100f
+        }
+        li < 71 -> {
+            var top = 30f + 0.1f * li
+            if (top > 35f) top--
+            topL = minOf(top, li.toFloat()) / 100f
+            bottomL = (0.1f * li + 10f) / 100f
+        }
+        else -> {
+            topL = (0.2f * li + 20f + li / 100f) / 100f
+            bottomL = (0.1f * li + 10f) / 100f
         }
     }
-    val best = buckets.values.maxByOrNull { it[0] } ?: return null
-    val n = best[4].coerceAtLeast(1.0)
-    android.graphics.Color.RGBToHSV(
-        (best[1] / n).toInt(), (best[2] / n).toInt(), (best[3] / n).toInt(), hsv,
-    )
-    // 2026-12-12 Tanaka「颜色过度太差」: 之前取出来的底色又浅又灰
-    // （浅色封面明度钳到 0.52 就是一滩灰），和官方那种深暖底色差得远。
-    // 饱和度拉高、明度再压暗一档，底色跟封面同色系但够深，白字才稳。
-    hsv[1] = (hsv[1] * 1.15f).coerceAtMost(0.75f)
-    hsv[2] = (hsv[2] * valueScale).coerceIn(valueRange.start, valueRange.endInclusive)
-    return Color(android.graphics.Color.HSVToColor(hsv))
+    val topHsl = hsl.clone().also { it[2] = topL }
+    val bottomHsl = hsl.clone().also { it[2] = bottomL }
+    return Color(androidx.core.graphics.ColorUtils.HSLToColor(topHsl)) to
+        Color(androidx.core.graphics.ColorUtils.HSLToColor(bottomHsl))
 }
 
 /**
