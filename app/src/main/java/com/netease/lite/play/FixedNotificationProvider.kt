@@ -58,18 +58,21 @@ import com.netease.lite.R
  * 这比「按钮时有时无」更符合直觉：用户的手不用重新找位置。
  */
 @UnstableApi
-class FixedNotificationProvider(context: Context) : DefaultMediaNotificationProvider(context) {
+class FixedNotificationProvider(private val context: Context) : MediaNotification.Provider {
+    private val delegate = DefaultMediaNotificationProvider(context)
     override fun createNotification(
         mediaSession: MediaSession,
         customLayout: ImmutableList<CommandButton>,
         actionFactory: MediaNotification.ActionFactory,
         onNotificationChangedCallback: MediaNotification.Provider.Callback,
-    ): androidx.core.app.NotificationCompat.Builder {
-        val b = super.createNotification(mediaSession, customLayout, actionFactory, onNotificationChangedCallback)
-        SessionUiState.coverBitmap?.let { b.setLargeIcon(it) }
-        return b
+    ): MediaNotification {
+        val n = delegate.createNotification(mediaSession, customLayout, actionFactory, onNotificationChangedCallback)
+        val bmp = SessionUiState.coverBitmap ?: return n
+        val rebuilt = androidx.core.app.NotificationCompat.Builder(context, n.notification).setLargeIcon(bmp).build()
+        return MediaNotification(n.notificationId, rebuilt)
     }
-
+    override fun handleCustomCommand(session: MediaSession, action: String, extras: Bundle) =
+        delegate.handleCustomCommand(session, action, extras)
     override fun getMediaButtons(
         session: MediaSession,
         playerCommands: Player.Commands,
