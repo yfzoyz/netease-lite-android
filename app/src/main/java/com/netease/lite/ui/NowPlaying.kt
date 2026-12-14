@@ -400,7 +400,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         { vm.toggleLike(song) },
                         "喜欢",
 countOffsetX = 17.dp,
-                        biteRadius = 7.dp,
+                        biteRadius = 5.dp,
                         
                         countOffsetY = 5.dp,
                     )
@@ -465,7 +465,7 @@ countOffsetX = 17.dp,
                         { vm.toggleLike(song) },
                         "喜欢",
 countOffsetX = 17.dp,
-                        biteRadius = 7.dp,
+                        biteRadius = 5.dp,
                         
                         countOffsetY = 5.dp,
                     )
@@ -1061,7 +1061,7 @@ private fun SocialIcon(
     contentDescription: String,
     countOffsetX: androidx.compose.ui.unit.Dp = 17.dp,
     bite: Boolean = true,
-    biteRadius: androidx.compose.ui.unit.Dp = 7.5.dp,
+    biteRadius: androidx.compose.ui.unit.Dp = 5.5.dp,
     iconSize: androidx.compose.ui.unit.Dp = 24.dp,
     countOffsetY: androidx.compose.ui.unit.Dp = 5.dp,
 ) {
