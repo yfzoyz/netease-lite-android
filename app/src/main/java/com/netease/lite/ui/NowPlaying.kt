@@ -30,6 +30,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -216,72 +218,86 @@ fun NowPlayingPage(vm: AppViewModel) {
                             }
                         }
                     }
-                    val disc = LocalConfiguration.current.screenWidthDp.dp * 0.76f
+                    val disc = LocalConfiguration.current.screenWidthDp.dp * 0.78f // 官方 fl.B: 唱片直径=屏宽78%
                     Box(Modifier.size(disc * 1.08f), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.10f)))
+                    Box(Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.radialGradient(listOf(Color(0xFF5C5C5C), Color(0xFF3A3A3A)))).border(disc * 0.018f, Color.White.copy(alpha = 0.85f), androidx.compose.foundation.shape.CircleShape))
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
                     val qi = vm.player.queueIndex; val qq = vm.player.queue
                     listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
                         Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value + off }.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
                             val nc = ns?.cover
-                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.62f).clip(androidx.compose.foundation.shape.CircleShape))
+                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape))
                         }
                     }
                     Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(Color(0xFF111111))
-                                .graphicsLayer { rotationZ = angle.value },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            listOf(0.98f,0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f).forEach { f ->
-                                Box(Modifier.size(disc * f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF1E1E1E), androidx.compose.foundation.shape.CircleShape))
+                        // 官方: 封面转, 黑胶环不转 (smallAlbumDisc 是 stableView 反向抵消)
+                        if (!song.cover.isNullOrEmpty()) {
+                            AsyncImage(
+                                model = remember(ctx, song.cover) {
+                                    ImageRequest.Builder(ctx).data(sizedCoverUrl(song.cover, 400.dp)).crossfade(true).build()
+                                },
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape)
+                                    .graphicsLayer { rotationZ = angle.value },
+                            )
+                        }
+                        androidx.compose.foundation.Canvas(Modifier.size(disc)) {
+                            val r = size.width / 2f
+                            // 黑胶环: 外径0.963/内孔0.566 (官方 g_o.webp 实测)
+                            drawCircle(Color(0xFF111111), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
+                            listOf(0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f,0.62f).forEach { f ->
+                                drawCircle(Color(0xFF232323), r * f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
                             }
-                            Box(Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.10f)))))
-                            if (!song.cover.isNullOrEmpty()) {
-                                AsyncImage(
-                                    model = remember(ctx, song.cover) {
-                                        ImageRequest.Builder(ctx).data(sizedCoverUrl(song.cover, 400.dp)).crossfade(true).build()
-                                    },
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(disc * 0.62f).clip(androidx.compose.foundation.shape.CircleShape),
-                                )
-                            }
+                            // 上下白高光固定不转
+                            drawCircle(
+                                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.12f))),
+                                r * 0.765f, center,
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f),
+                            )
                         }
                         }
 
-                        // 唱臂（官方形状：顶部支点，弯臂落到唱片右上）
+                        // 唱臂: 官方参数 (PlayerVinylViewHolder + fl.a + gdy.webp 实测)
+                        // 宽=0.455*唱片直径, 居中, 抬起-25度/300ms, 支点(宽/2, 高*0.12)
                         val needleAngle by androidx.compose.animation.core.animateFloatAsState(
-                            targetValue = if (isPlaying && swipeX.value == 0f) 0f else -30f,
-                            animationSpec = androidx.compose.animation.core.tween(350),
+                            targetValue = if (isPlaying && swipeX.value == 0f) 0f else -25f,
+                            animationSpec = androidx.compose.animation.core.tween(300),
                             label = "needle",
                         )
                         androidx.compose.foundation.Canvas(
-                            Modifier.align(Alignment.TopCenter).offset(x = disc * 0.10f, y = (-disc * 0.11f))
-                                .size(disc * 0.34f, disc * 0.52f)
+                            Modifier.align(Alignment.TopCenter).offset(y = (-disc * 0.163f))
+                                .size(disc * 0.455f, disc * 0.408f)
                                 .graphicsLayer {
                                     rotationZ = needleAngle
-                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.30f, 0.06f)
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.12f)
                                 },
                         ) {
                             val w = size.width; val h = size.height
-                            val pivot = androidx.compose.ui.geometry.Offset(w * 0.30f, h * 0.06f)
-                            drawCircle(Color.White.copy(alpha = 0.18f), w * 0.075f, pivot)
-                            drawCircle(Color.White, w * 0.045f, pivot)
+                            val pivot = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.101f)
+                            // 臂身中心线 (gdy.webp 528x474 实测坐标换算)
                             val path = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(pivot.x, pivot.y)
-                                cubicTo(w * 0.38f, h * 0.34f, w * 0.52f, h * 0.52f, w * 0.78f, h * 0.66f)
+                                moveTo(w * 0.498f, h * 0.10f)
+                                cubicTo(w * 0.50f, h * 0.30f, w * 0.545f, h * 0.44f, w * 0.62f, h * 0.60f)
+                                cubicTo(w * 0.68f, h * 0.72f, w * 0.76f, h * 0.80f, w * 0.845f, h * 0.845f)
                             }
-                            drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.022f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                            // 唱头
-                            drawRoundRect(
-                                Color.White,
-                                topLeft = androidx.compose.ui.geometry.Offset(w * 0.74f, h * 0.62f),
-                                size = androidx.compose.ui.geometry.Size(w * 0.20f, h * 0.075f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.02f, w * 0.02f),
-                            )
-                    }
+                            drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.036f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                            // 支点: 黑外圈+白内圈+灰芯
+                            drawCircle(Color.Black, w * 0.085f, pivot)
+                            drawCircle(Color.White, w * 0.053f, pivot)
+                            drawCircle(Color(0xFFBDBDBD), w * 0.023f, pivot)
+                            // 唱头: 斜置白圆角矩形+两道灰线
+                            withTransform({ rotate(40f, androidx.compose.ui.geometry.Offset(w * 0.90f, h * 0.90f)) }) {
+                                drawRoundRect(
+                                    Color.White,
+                                    topLeft = androidx.compose.ui.geometry.Offset(w * 0.835f, h * 0.862f),
+                                    size = androidx.compose.ui.geometry.Size(w * 0.13f, h * 0.076f),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.015f, w * 0.015f),
+                                )
+                                drawLine(Color(0xFF9E9E9E), androidx.compose.ui.geometry.Offset(w * 0.875f, h * 0.885f), androidx.compose.ui.geometry.Offset(w * 0.93f, h * 0.885f), strokeWidth = w * 0.008f)
+                                drawLine(Color(0xFF9E9E9E), androidx.compose.ui.geometry.Offset(w * 0.875f, h * 0.915f), androidx.compose.ui.geometry.Offset(w * 0.93f, h * 0.915f), strokeWidth = w * 0.008f)
+                            }
+                        }
                     }
                 }
             } else {
@@ -353,15 +369,21 @@ fun NowPlayingPage(vm: AppViewModel) {
             } else {
                 // 封面区整块可点切歌词。无水波纹：整屏闪一下水波纹很廉价，
                 // 切换本身的淡化就是反馈。设置里关了歌词就不接点击。
+                val swipeScreenPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+                var dragStartMs = 0L
                 Box(
                     Modifier.weight(1f).fillMaxWidth()                        .pointerInput(Unit) {
                             detectHorizontalDragGestures(
+                                onDragStart = { dragStartMs = System.currentTimeMillis() },
                                 onDragEnd = {
+                                    // 官方 PlayerDiscViewFlipper: 过半屏或甩动速度>1.7px/ms 才切, 400ms减速整屏
                                     val t = swipeX.value
+                                    val vel = t / maxOf(1L, System.currentTimeMillis() - dragStartMs).toFloat()
+                                    val ease = androidx.compose.animation.core.CubicBezierEasing(0.25f, 0.46f, 0.45f, 0.94f)
                                     scope.launch {
-                                        if (t < -90f) { swipeX.animateTo(-1200f, androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f))); vm.next(); swipeX.snapTo(0f) }
-                                        else if (t > 90f) { swipeX.animateTo(1200f, androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f))); vm.previous(); swipeX.snapTo(0f) }
-                                        else swipeX.animateTo(0f, androidx.compose.animation.core.tween(180))
+                                        if (t < -swipeScreenPx / 2 || vel < -1.7f) { swipeX.animateTo(-swipeScreenPx, androidx.compose.animation.core.tween(400, easing = ease)); vm.next(); swipeX.snapTo(0f) }
+                                        else if (t > swipeScreenPx / 2 || vel > 1.7f) { swipeX.animateTo(swipeScreenPx, androidx.compose.animation.core.tween(400, easing = ease)); vm.previous(); swipeX.snapTo(0f) }
+                                        else swipeX.animateTo(0f, androidx.compose.animation.core.tween(400, easing = ease))
                                     }
                                 },
                             ) { _, drag -> scope.launch { swipeX.snapTo(swipeX.value + drag) } }
