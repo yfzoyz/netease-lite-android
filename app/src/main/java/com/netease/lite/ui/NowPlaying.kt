@@ -399,10 +399,10 @@ fun NowPlayingPage(vm: AppViewModel) {
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-countOffsetX = 17.dp,
+countOffsetX = 17.5.dp,
                         biteRadius = 5.dp,
                         
-                        countOffsetY = 7.dp,
+                        countOffsetY = 8.5.dp,
                     )
                     Spacer(Modifier.width(14.dp))
                     SocialIcon(
@@ -464,10 +464,10 @@ countOffsetX = 17.dp,
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-countOffsetX = 17.dp,
+countOffsetX = 17.5.dp,
                         biteRadius = 5.dp,
                         
-                        countOffsetY = 7.dp,
+                        countOffsetY = 8.5.dp,
                     )
                     Spacer(Modifier.width(10.dp))
                     SocialIcon(
@@ -1059,11 +1059,11 @@ private fun SocialIcon(
     count: String,
     onClick: () -> Unit,
     contentDescription: String,
-    countOffsetX: androidx.compose.ui.unit.Dp = 17.dp,
+    countOffsetX: androidx.compose.ui.unit.Dp = 17.5.dp,
     bite: Boolean = true,
     biteRadius: androidx.compose.ui.unit.Dp = 5.5.dp,
     iconSize: androidx.compose.ui.unit.Dp = 24.dp,
-    countOffsetY: androidx.compose.ui.unit.Dp = 7.dp,
+    countOffsetY: androidx.compose.ui.unit.Dp = 8.5.dp,
 ) {
     // 2026-12-12 Tanaka 对照官方截图定：数字小字叠在图标右上角，
     // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
