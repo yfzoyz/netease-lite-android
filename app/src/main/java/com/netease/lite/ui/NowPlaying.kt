@@ -239,18 +239,28 @@ fun NowPlayingPage(vm: AppViewModel) {
                             }
                         }
                         Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.85f)))
-                        // 唱臂
-                        Box(
-                            Modifier.align(Alignment.TopEnd).padding(end = disc * 0.38f)
-                                .size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(Color(0xFFCCCCCC)),
-                        )
-                        Box(
-                            Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = disc * 0.42f)
-                                .width(4.dp).height(disc * 0.46f)
-                                .graphicsLayer { rotationZ = 28f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) }
-                                .background(Color(0xFFDDDDDD), RoundedCornerShape(2.dp)),
-                        )
+                        // 唱臂（官方形状：顶部支点，弯臂落到唱片右上）
+                        androidx.compose.foundation.Canvas(
+                            Modifier.align(Alignment.TopCenter).offset(x = disc * 0.06f, y = (-disc * 0.34f))
+                                .size(disc * 0.62f, disc * 0.62f),
+                        ) {
+                            val w = size.width; val h = size.height
+                            val pivot = androidx.compose.ui.geometry.Offset(w * 0.30f, h * 0.06f)
+                            drawCircle(Color.White.copy(alpha = 0.18f), w * 0.075f, pivot)
+                            drawCircle(Color.White, w * 0.045f, pivot)
+                            val path = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(pivot.x, pivot.y)
+                                cubicTo(w * 0.38f, h * 0.34f, w * 0.52f, h * 0.52f, w * 0.78f, h * 0.66f)
+                            }
+                            drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.022f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                            // 唱头
+                            drawRoundRect(
+                                Color.White,
+                                topLeft = androidx.compose.ui.geometry.Offset(w * 0.74f, h * 0.62f),
+                                size = androidx.compose.ui.geometry.Size(w * 0.20f, h * 0.075f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.02f, w * 0.02f),
+                            )
+                        }
                     }
                     }
                 }
