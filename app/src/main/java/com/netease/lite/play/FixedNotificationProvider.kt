@@ -66,14 +66,14 @@ class FixedNotificationProvider(private val context: Context) : MediaNotificatio
         actionFactory: MediaNotification.ActionFactory,
         onNotificationChangedCallback: MediaNotification.Provider.Callback,
     ): MediaNotification {
-        val n = delegate.createNotification(mediaSession, customLayout, actionFactory, onNotificationChangedCallback)
+        val n = delegate.createNotification(mediaSession, getMediaButtons(mediaSession, mediaSession.player.availableCommands, customLayout, mediaSession.player.isPlaying), actionFactory, onNotificationChangedCallback)
         val bmp = SessionUiState.coverBitmap ?: return n
         val rebuilt = androidx.core.app.NotificationCompat.Builder(context, n.notification).setLargeIcon(bmp).build()
         return MediaNotification(n.notificationId, rebuilt)
     }
     override fun handleCustomCommand(session: MediaSession, action: String, extras: Bundle) =
         delegate.handleCustomCommand(session, action, extras)
-    override fun getMediaButtons(
+    fun getMediaButtons(
         session: MediaSession,
         playerCommands: Player.Commands,
         customLayout: ImmutableList<CommandButton>,
