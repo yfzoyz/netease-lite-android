@@ -241,9 +241,18 @@ fun NowPlayingPage(vm: AppViewModel) {
                         }
                         Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.85f)))
                         // 唱臂（官方形状：顶部支点，弯臂落到唱片右上）
+                        val needleAngle by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = if (isPlaying && swipeX.value == 0f) 0f else -25f,
+                            animationSpec = androidx.compose.animation.core.tween(350),
+                            label = "needle",
+                        )
                         androidx.compose.foundation.Canvas(
                             Modifier.align(Alignment.TopCenter).offset(x = disc * 0.06f, y = (-disc * 0.34f))
-                                .size(disc * 0.62f, disc * 0.62f),
+                                .size(disc * 0.62f, disc * 0.62f)
+                                .graphicsLayer {
+                                    rotationZ = needleAngle
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.30f, 0.06f)
+                                },
                         ) {
                             val w = size.width; val h = size.height
                             val pivot = androidx.compose.ui.geometry.Offset(w * 0.30f, h * 0.06f)
