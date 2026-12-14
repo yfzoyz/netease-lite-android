@@ -206,7 +206,7 @@ fun AppShell(vm: AppViewModel) {
 
     ModalNavigationDrawer(
         drawerState = drawer,
-        gesturesEnabled = false,
+        gesturesEnabled = vm.route != Route.NowPlaying,
         drawerContent = {
             ModalDrawerSheet(
                 drawerContainerColor = skin.bg1,
