@@ -1,6 +1,5 @@
 package com.netease.lite.ui
 
-import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
@@ -812,6 +811,8 @@ private fun officialCoverGradient(bmp: Bitmap): Pair<Color, Color>? {
     return officialGradientColors(hsl)
 }
 
+private fun r2i(f: Float): Int = kotlin.math.round(f).toInt()
+
 /** cg/h.e: 在 Palette 色板里挑主色。 */
 private fun pickOfficialSwatchColor(palette: androidx.palette.graphics.Palette): Int {
     val swatches = palette.swatches.sortedByDescending { it.population }
@@ -825,9 +826,9 @@ private fun pickOfficialSwatchColor(palette: androidx.palette.graphics.Palette):
     fun similarPopulation(target: androidx.palette.graphics.Palette.Swatch): Int =
         swatches.filter { sw ->
             sw != null &&
-                inCircularRange(roundToInt(target.hsl[0]), roundToInt(sw.hsl[0]), 360, 10) &&
-                inCircularRange(roundToInt(target.hsl[1] * 100), roundToInt(sw.hsl[1] * 100), 100, 40) &&
-                inCircularRange(roundToInt(target.hsl[2] * 100), roundToInt(sw.hsl[2] * 100), 100, 30)
+                inCircularRange(r2i(target.hsl[0]), r2i(sw.hsl[0]), 360, 10) &&
+                inCircularRange(r2i(target.hsl[1] * 100), r2i(sw.hsl[1] * 100), 100, 40) &&
+                inCircularRange(r2i(target.hsl[2] * 100), r2i(sw.hsl[2] * 100), 100, 30)
         }.sumOf { it.population }
     fun valid(s: Float, l: Float): Boolean =
         if (l in 0.1f..0.85f && s > 0.05f) true
@@ -884,7 +885,7 @@ private fun adjustOfficialSaturation(color: Int): FloatArray {
     val hsl = FloatArray(3)
     androidx.core.graphics.ColorUtils.colorToHSL(color, hsl)
     val l = hsl[2]
-    val li = roundToInt(l * 100)
+    val li = r2i(l * 100)
     hsl[1] = when {
         li in 1 until 5 -> hsl[1] / ((kotlin.math.abs(1f - l) / l) * 0.5f)
         li in 5 until 15 -> hsl[1] / (((kotlin.math.abs(0.5f - l) * 100f) * kotlin.math.abs(0.5f - l) * 100f / 800f) - l)
@@ -899,7 +900,7 @@ private fun adjustOfficialSaturation(color: Int): FloatArray {
 
 /** utils/am.d: 由主色 HSL 生成顶部/底部渐变色 (只改明度)。 */
 private fun officialGradientColors(hsl: FloatArray): Pair<Color, Color> {
-    val li = roundToInt(hsl[2] * 100)
+    val li = r2i(hsl[2] * 100)
     val topL: Float
     val bottomL: Float
     when {
