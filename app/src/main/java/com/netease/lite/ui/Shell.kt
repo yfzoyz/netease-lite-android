@@ -126,32 +126,6 @@ import com.netease.lite.api.WebDrive
 fun AppShell(vm: AppViewModel) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    LaunchedEffect(mode, loginQrRefresh) {
-        if (mode != "qr") return@LaunchedEffect
-        while (mode == "qr") {
-            loginQrStatus = "正在生成二维码…"
-            val (key, url) = runCatching { Endpoints.qrCreate() }.getOrElse { "" to "" }
-            if (key.isEmpty()) { loginQrStatus = "二维码生成失败，点刷新重试"; break }
-            loginQr = runCatching {
-                val m = com.google.zxing.MultiFormatWriter().encode(url, com.google.zxing.BarcodeFormat.QR_CODE, 512, 512)
-                val bmp = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
-                for (x in 0 until 512) for (y in 0 until 512)
-                    bmp.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-                bmp.asImageBitmap()
-            }.getOrNull()
-            loginQrStatus = "用网易云音乐 App 扫码登录"
-            var expired = false
-            while (mode == "qr" && !expired) {
-                delay(2000)
-                val (code, msg, _) = runCatching { Endpoints.qrPoll(key) }.getOrElse { Triple(801, "", "") }
-                when (code) {
-                    800 -> expired = true
-                    802 -> loginQrStatus = "已扫码，请在手机上确认"
-                    803 -> { vm.onLoginSuccess(Endpoints.exportCookie()); return@LaunchedEffect }
-                }
-            }
-        }
-    }
 
     // 用户 m03593 第①点：登录后侧栏里「创建的歌单 / 收藏的歌单」是空的，重开一次
     // 侧栏（或者做点什么别的刷新动作）才出来。根因在数据层：拉歌单列表那一步只在
@@ -1437,6 +1411,32 @@ fun LoginScreen(vm: AppViewModel) {
     var loginQrStatus by remember { mutableStateOf("") }
     var loginQrRefresh by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(mode, loginQrRefresh) {
+        if (mode != "qr") return@LaunchedEffect
+        while (mode == "qr") {
+            loginQrStatus = "正在生成二维码…"
+            val (key, url) = runCatching { Endpoints.qrCreate() }.getOrElse { "" to "" }
+            if (key.isEmpty()) { loginQrStatus = "二维码生成失败，点刷新重试"; break }
+            loginQr = runCatching {
+                val m = com.google.zxing.MultiFormatWriter().encode(url, com.google.zxing.BarcodeFormat.QR_CODE, 512, 512)
+                val bmp = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
+                for (x in 0 until 512) for (y in 0 until 512)
+                    bmp.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                bmp.asImageBitmap()
+            }.getOrNull()
+            loginQrStatus = "用网易云音乐 App 扫码登录"
+            var expired = false
+            while (mode == "qr" && !expired) {
+                delay(2000)
+                val (code, msg, _) = runCatching { Endpoints.qrPoll(key) }.getOrElse { Triple(801, "", "") }
+                when (code) {
+                    800 -> expired = true
+                    802 -> loginQrStatus = "已扫码，请在手机上确认"
+                    803 -> { vm.onLoginSuccess(Endpoints.exportCookie()); return@LaunchedEffect }
+                }
+            }
+        }
+    }
     val ctx = LocalContext.current
     // 页面预热（下面那个 LaunchedEffect）和用户点「获取验证码」会同时想 ensureForm，
     // 早先两边各跑一遍：一次要遍历 frame + 点三步，两份叠在一起就是十几秒白等。
