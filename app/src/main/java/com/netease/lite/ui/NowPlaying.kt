@@ -359,8 +359,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 onDragEnd = {
                                     val t = swipeX.value
                                     scope.launch {
-                                        if (t < -90f) { swipeX.animateTo(-900f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f))); vm.next(); swipeX.snapTo(900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f))) }
-                                        else if (t > 90f) { swipeX.animateTo(900f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f))); vm.previous(); swipeX.snapTo(-900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f))) }
+                                        if (t < -90f) { swipeX.animateTo(-1200f, androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f))); vm.next(); swipeX.snapTo(0f) }
+                                        else if (t > 90f) { swipeX.animateTo(1200f, androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, 0.2f, 1f))); vm.previous(); swipeX.snapTo(0f) }
                                         else swipeX.animateTo(0f, androidx.compose.animation.core.tween(180))
                                     }
                                 },
