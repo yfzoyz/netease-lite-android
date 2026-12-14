@@ -1407,36 +1407,7 @@ fun LoginScreen(vm: AppViewModel) {
     // 用户点了毫无反应，还以为按钮坏了。WebView 在进程内，不受包可见性/默认浏览器
     // 解析影响，点了一定能打开（m45394）。
     var webUrl by remember { mutableStateOf<String?>(null) }
-    var loginQr by remember { mutableStateOf<ImageBitmap?>(null) }
-    var loginQrStatus by remember { mutableStateOf("") }
-    var loginQrRefresh by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(mode, loginQrRefresh) {
-        if (mode != "qr") return@LaunchedEffect
-        while (mode == "qr") {
-            loginQrStatus = "正在生成二维码…"
-            val (key, url) = runCatching { Endpoints.qrCreate() }.getOrElse { "" to "" }
-            if (key.isEmpty()) { loginQrStatus = "二维码生成失败，点刷新重试"; break }
-            loginQr = runCatching {
-                val m = com.google.zxing.MultiFormatWriter().encode(url, com.google.zxing.BarcodeFormat.QR_CODE, 512, 512)
-                val bmp = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
-                for (x in 0 until 512) for (y in 0 until 512)
-                    bmp.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-                bmp.asImageBitmap()
-            }.getOrNull()
-            loginQrStatus = "用网易云音乐 App 扫码登录"
-            var expired = false
-            while (mode == "qr" && !expired) {
-                delay(2000)
-                val (code, msg, _) = runCatching { Endpoints.qrPoll(key) }.getOrElse { Triple(801, "", "") }
-                when (code) {
-                    800 -> expired = true
-                    802 -> loginQrStatus = "已扫码，请在手机上确认"
-                    803 -> { vm.onLoginSuccess(Endpoints.exportCookie()); return@LaunchedEffect }
-                }
-            }
-        }
-    }
     val ctx = LocalContext.current
     // 页面预热（下面那个 LaunchedEffect）和用户点「获取验证码」会同时想 ensureForm，
     // 早先两边各跑一遍：一次要遍历 frame + 点三步，两份叠在一起就是十几秒白等。
@@ -1904,7 +1875,7 @@ fun LoginScreen(vm: AppViewModel) {
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                listOf("web" to "验证码登录", "backup" to "备用通道", "pwd" to "密码登录", "qr" to "扫码登录")
+                listOf("web" to "验证码登录", "backup" to "备用通道", "pwd" to "密码登录")
                     .forEach { (key, label) ->
                         val on = mode == key
                         Box(
@@ -1934,7 +1905,7 @@ fun LoginScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.height(10.dp))
 
-            if (mode != "qr") OutlinedTextField(
+            OutlinedTextField(
                 value = phone,
                 onValueChange = { phone = keepDigits(it, 11) },
                 singleLine = true,
@@ -1948,17 +1919,6 @@ fun LoginScreen(vm: AppViewModel) {
             Spacer(Modifier.height(10.dp))
 
             when (mode) {
-                "qr" -> {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        loginQr?.let {
-                            Image(it, "扫码登录", Modifier.size(200.dp).clip(RoundedCornerShape(8.dp)))
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text(loginQrStatus, color = skin.text2, fontSize = 13.sp)
-                        Text("刷新二维码", color = skin.accent, fontSize = 13.sp,
-                            modifier = Modifier.clickable { loginQrRefresh++ }.padding(8.dp))
-                    }
-                }
                 "pwd" -> {
                     OutlinedTextField(
                         value = pwd,
@@ -2031,7 +1991,7 @@ fun LoginScreen(vm: AppViewModel) {
             }
 
             Spacer(Modifier.height(20.dp))
-            if (mode != "qr") Box(
+            Box(
                 Modifier
                     .fillMaxWidth()
                     .height(44.dp)
