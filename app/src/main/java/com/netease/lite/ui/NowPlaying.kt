@@ -399,9 +399,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-                        countOffsetX = 24.dp,
-                        biteRadius = 9.dp,
-                        countOffsetY = 7.dp,
+countOffsetX = 21.dp,
                     )
                     Spacer(Modifier.width(14.dp))
                     SocialIcon(
@@ -410,9 +408,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                         socialCount(vm.songCommentCount),
                         { vm.go(Route.Comments("song", song.id, song.name)) },
                         "评论",
-                        countOffsetX = 20.dp,
-                        biteRadius = 10.dp,
-                        countOffsetY = 7.dp,
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -465,9 +460,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-                        countOffsetX = 24.dp,
-                        biteRadius = 9.dp,
-                        countOffsetY = 7.dp,
+countOffsetX = 21.dp,
                     )
                     Spacer(Modifier.width(10.dp))
                     SocialIcon(
@@ -476,9 +469,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                         socialCount(vm.songCommentCount),
                         { vm.go(Route.Comments("song", song.id, song.name)) },
                         "评论",
-                        countOffsetX = 20.dp,
-                        biteRadius = 10.dp,
-                        countOffsetY = 7.dp,
                     )
                 }
             }
