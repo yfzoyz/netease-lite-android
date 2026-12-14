@@ -74,7 +74,7 @@ jobs:
           CI_RUN_NUMBER: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testReleaseUnitTest assembleRelease --stacktrace
+          ./gradlew :app:testDebugUnitTest assembleRelease --stacktrace
 
       - name: 按版本改名
         id: apk
