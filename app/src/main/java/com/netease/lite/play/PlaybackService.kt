@@ -45,6 +45,29 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         player = Playback.newPlayer(this)
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+                val uri = item?.mediaMetadata?.artworkUri ?: return
+                if (item.mediaMetadata.artworkData != null) return
+                val id = item.mediaId
+                Thread {
+                    try {
+                        val url = uri.toString().substringBefore('?') + "?param=300y300"
+                        val bytes = java.net.URL(url).openStream().readBytes()
+                        val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@Thread
+                        val out = java.io.ByteArrayOutputStream()
+                        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out)
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            val idx = player.currentMediaItemIndex
+                            val cur = player.currentMediaItem ?: return@post
+                            if (cur.mediaId != id || cur.mediaMetadata.artworkData != null) return@post
+                            val meta = cur.mediaMetadata.buildUpon().setArtworkData(out.toByteArray(), MediaMetadata.PICTURE_TYPE_FRONT_COVER).build()
+                            player.replaceMediaItem(idx, cur.buildUpon().setMediaMetadata(meta).build())
+                        }
+                    } catch (_: Exception) {}
+                }.start()
+            }
+        })
 
         // 用户 m48583 第⑤点：单曲队列切循环时通知栏按钮会错位。
         // 根因在 Media3 的默认 provider —— 它按「当前可用命令」过滤按钮，
