@@ -1085,10 +1085,19 @@ private fun SocialIcon(
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             .drawWithContent {
                                 drawContent()
-                                drawOval(
+                                drawCircle(
+                                    color = Color.Black,
+                                    radius = 5.dp.toPx(),
+                                    center = androidx.compose.ui.geometry.Offset(
+                                        size.width - 6.dp.toPx(),
+                                        6.dp.toPx(),
+                                    ),
+                                    blendMode = BlendMode.Clear,
+                                )
+                                drawRect(
                                     color = Color.Black,
                                     topLeft = androidx.compose.ui.geometry.Offset(
-                                        size.width - 8.dp.toPx(),
+                                        size.width - 6.dp.toPx(),
                                         1.dp.toPx(),
                                     ),
                                     size = androidx.compose.ui.geometry.Size(
