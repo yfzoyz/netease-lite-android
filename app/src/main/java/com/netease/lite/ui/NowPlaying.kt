@@ -270,7 +270,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     // 官方两层: 外圈略大, 内圈和唱片一样大 (Tanaka 官方截图)。
                     // 黑胶图四周有一圈羽化阴影, 实体黑盘只有图宽的约 91.4%,
                     // 磨砂底按实体黑盘对齐, 不然内圈看着比唱片大一圈。
-                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_disc_mask), contentDescription = null, modifier = Modifier.size(disc * 1.04f))
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_disc_mask), contentDescription = null, modifier = Modifier.size(disc * 0.98f))
                     androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_disc_mask), contentDescription = null, modifier = Modifier.size(disc * 0.914f))
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
                     val qq = vm.player.queue
