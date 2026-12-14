@@ -203,18 +203,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
                 Box(
                     Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH)
-                        .pointerInput(Unit) {
-                            detectHorizontalDragGestures(
-                                onDragEnd = {
-                                    val t = swipeX.value
-                                    scope.launch {
-                                        if (t < -90f) { swipeX.animateTo(-900f, androidx.compose.animation.core.tween(180)); vm.next(); swipeX.snapTo(900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(220)) }
-                                        else if (t > 90f) { swipeX.animateTo(900f, androidx.compose.animation.core.tween(180)); vm.previous(); swipeX.snapTo(-900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(220)) }
-                                        else swipeX.animateTo(0f, androidx.compose.animation.core.tween(180))
-                                    }
-                                },
-                            ) { _, drag -> scope.launch { swipeX.snapTo(swipeX.value + drag) } }
-                        },
+,
                     contentAlignment = Alignment.Center,
                 ) {
                     val angle = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -333,7 +322,18 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 封面区整块可点切歌词。无水波纹：整屏闪一下水波纹很廉价，
                 // 切换本身的淡化就是反馈。设置里关了歌词就不接点击。
                 Box(
-                    Modifier.weight(1f).fillMaxWidth().then(
+                    Modifier.weight(1f).fillMaxWidth()                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    val t = swipeX.value
+                                    scope.launch {
+                                        if (t < -90f) { swipeX.animateTo(-900f, androidx.compose.animation.core.tween(180)); vm.next(); swipeX.snapTo(900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(220)) }
+                                        else if (t > 90f) { swipeX.animateTo(900f, androidx.compose.animation.core.tween(180)); vm.previous(); swipeX.snapTo(-900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(220)) }
+                                        else swipeX.animateTo(0f, androidx.compose.animation.core.tween(180))
+                                    }
+                                },
+                            ) { _, drag -> scope.launch { swipeX.snapTo(swipeX.value + drag) } }
+                        }.then(
                         if (showLyrics) {
                             Modifier.clickable(
                                 interactionSource = remember { MutableInteractionSource() },
