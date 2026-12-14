@@ -147,4 +147,6 @@ dependencies {
     // `WebViewFeature.isFeatureSupported` 判，不支持就走「亮出官方页面让用户自己点」。
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.palette:palette:1.0.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
