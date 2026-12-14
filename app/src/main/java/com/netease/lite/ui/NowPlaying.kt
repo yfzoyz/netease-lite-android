@@ -231,11 +231,15 @@ fun NowPlayingPage(vm: AppViewModel) {
                             if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape))
                             androidx.compose.foundation.Canvas(Modifier.size(disc)) {
                                 val r = size.width / 2f
-                                drawCircle(Color(0xFF111111), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
+                                drawCircle(Color(0xFF1A1A1A), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
                                 listOf(0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f,0.62f).forEach { f ->
                                     drawCircle(Color(0xFF232323), r * f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
                                 }
-                                drawCircle(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.12f))), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
+                                drawCircle(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.20f))), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
+                                // 内外圈深黑边 + 外圈底部渐变 (Tanaka 对照官方特写)
+                                drawCircle(Color.Black.copy(alpha = 0.9f), r * 0.952f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.022f))
+                                drawCircle(Color.Black.copy(alpha = 0.85f), r * 0.588f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.032f))
+                                drawCircle(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.28f))), r * 0.93f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.05f))
                             }
                         }
                     }
@@ -255,13 +259,13 @@ fun NowPlayingPage(vm: AppViewModel) {
                         androidx.compose.foundation.Canvas(Modifier.size(disc)) {
                             val r = size.width / 2f
                             // 黑胶环: 外径0.963/内孔0.566 (官方 g_o.webp 实测)
-                            drawCircle(Color(0xFF111111), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
+                            drawCircle(Color(0xFF1A1A1A), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
                             listOf(0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f,0.62f).forEach { f ->
                                 drawCircle(Color(0xFF232323), r * f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
                             }
                             // 上下白高光固定不转
                             drawCircle(
-                                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.12f))),
+                                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.20f))),
                                 r * 0.765f, center,
                                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f),
                             )
