@@ -457,7 +457,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         NameMarquee(
                             song.name,
                             color = Color.White,
-                            fontSize = 18.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.combinedClickable(
                                 onClick = {},
@@ -496,7 +496,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                             Text(
                                 song.artistText,
                                 color = Color.White.copy(alpha = 0.78f),
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false).then(
@@ -525,7 +525,7 @@ countOffsetX = 17.5.dp,
                         
                         countOffsetY = 7.dp,
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(2.dp))
                     SocialIcon(
                         Icons.Comment,
                         Color.White.copy(alpha = 0.9f),
@@ -535,8 +535,8 @@ countOffsetX = 17.5.dp,
                         
                     )
                     // ⋯ 菜单在评论右边 (Tanaka 2026-12-15); 评论盒右边有空位,
-                    // 占位 40dp, 收藏/评论/三粒点图标中心等距。
-                    Box(Modifier.width(40.dp), contentAlignment = Alignment.Center) {
+                    // 占位 28dp, 收藏/评论/三粒点图标中心等距收窄。
+                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
                         IconButton(Icons.More, Color.White, { menuOpen = true })
                     }
                 }
@@ -595,7 +595,7 @@ countOffsetX = 17.5.dp,
                         
                         countOffsetY = 7.dp,
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(2.dp))
                     SocialIcon(
                         Icons.Comment,
                         Color.White.copy(alpha = 0.9f),
@@ -605,8 +605,8 @@ countOffsetX = 17.5.dp,
                         
                     )
                     // ⋯ 菜单在评论右边 (Tanaka 2026-12-15); 评论盒右边有空位,
-                    // 占位 40dp, 收藏/评论/三粒点图标中心等距。
-                    Box(Modifier.width(40.dp), contentAlignment = Alignment.Center) {
+                    // 占位 28dp, 收藏/评论/三粒点图标中心等距收窄。
+                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
                         IconButton(Icons.More, Color.White, { menuOpen = true })
                     }
                 }
@@ -941,8 +941,9 @@ private fun officialGradientColors(hsl: FloatArray): Pair<Color, Color> {
             bottomL = (0.1f * li + 10f) / 100f
         }
     }
-    val topHsl = hsl.clone().also { it[2] = topL }
-    val bottomHsl = hsl.clone().also { it[2] = bottomL }
+    // Tanaka 2026-12-15: 背景取色浅一点, 两档明度各抬一点
+    val topHsl = hsl.clone().also { it[2] = (topL + 0.06f).coerceAtMost(0.6f) }
+    val bottomHsl = hsl.clone().also { it[2] = (bottomL + 0.04f).coerceAtMost(0.45f) }
     return Color(androidx.core.graphics.ColorUtils.HSLToColor(topHsl)) to
         Color(androidx.core.graphics.ColorUtils.HSLToColor(bottomHsl))
 }
