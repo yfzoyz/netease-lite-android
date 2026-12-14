@@ -162,6 +162,28 @@ fun NowPlayingPage(vm: AppViewModel) {
         }
     }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // 控制按钮切歌也要有滑动切换动画 (Tanaka 2026-12-15): 和手滑同一条路,
+    // 先把唱片滑一整屏宽 (400ms 减速), 到位再让播放器换歌, 冻结逻辑同上。
+    val switchScreenPx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    fun animateSwitch(dir: Int) {
+        if (discDragging || pendingTargetIndex != null) return
+        val qiNow = vm.player.queueIndex
+        val target = qiNow + dir
+        if (target !in vm.player.queue.indices) {
+            if (dir < 0) vm.previous()
+            return
+        }
+        discDragging = true
+        scope.launch {
+            swipeX.animateTo(
+                -dir * switchScreenPx,
+                androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(0.25f, 0.46f, 0.45f, 0.94f)),
+            )
+            pendingFromIndex = qiNow
+            pendingTargetIndex = target
+            if (dir > 0) vm.next() else vm.previous()
+        }
+    }
     val liked = vm.likedIds[song.id] == true
     val duration = vm.player.durationMs.coerceAtLeast(0L)
     var dragPos by remember(song.id) { mutableStateOf(-1L) }
@@ -688,7 +710,7 @@ countOffsetX = 17.5.dp,
                     size = 25.dp,
                     contentDescription = Playback.repeatLabel(nmode),
                 )
-                IconButton(Icons.PlayerPrev, Color.White, { vm.previous() }, size = 36.dp)
+                IconButton(Icons.PlayerPrev, Color.White, { animateSwitch(-1) }, size = 36.dp)
                 Box(
                     Modifier.size(72.dp).clip(RoundedCornerShape(50)).clickable { vm.toggle() },
                     contentAlignment = Alignment.Center,
@@ -700,7 +722,7 @@ countOffsetX = 17.5.dp,
                         modifier = Modifier.size(54.dp),
                     )
                 }
-                IconButton(Icons.PlayerNext, Color.White, { vm.next() }, size = 36.dp)
+                IconButton(Icons.PlayerNext, Color.White, { animateSwitch(1) }, size = 36.dp)
                 IconButton(
                     Icons.Queue,
                     Color.White.copy(alpha = 0.9f),
