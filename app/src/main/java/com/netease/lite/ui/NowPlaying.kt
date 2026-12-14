@@ -270,7 +270,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     // 官方两层: 外圈略大, 内圈和唱片一样大 (Tanaka 官方截图)。
                     // 黑胶图四周有一圈羽化阴影, 实体黑盘只有图宽的约 91.4%,
                     // 磨砂底按实体黑盘对齐, 不然内圈看着比唱片大一圈。
-                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_disc_mask), contentDescription = null, modifier = Modifier.size(disc * 0.98f))
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_disc_mask), contentDescription = null, modifier = Modifier.size(disc))
                     androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_disc_mask), contentDescription = null, modifier = Modifier.size(disc * 0.914f))
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
                     val qq = vm.player.queue
@@ -395,8 +395,9 @@ fun NowPlayingPage(vm: AppViewModel) {
                             .padding(horizontal = 56.dp),
                     )
                 }
+                // 右上角改搜索 (Tanaka 2026-12-15), ⋯ 菜单挪到评论右边
                 Box(Modifier.align(Alignment.TopEnd)) {
-                    IconButton(Icons.More, Color.White, { menuOpen = true })
+                    IconButton(Icons.Search, Color.White, { vm.go(Route.Search) })
                 }
             }
 
@@ -533,6 +534,11 @@ countOffsetX = 17.5.dp,
                         "评论",
                         
                     )
+                    // ⋯ 菜单在评论右边 (Tanaka 2026-12-15); 评论盒右边有空位,
+                    // 占位收窄到 24dp 让三粒点贴近评论图标。
+                    Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
+                        IconButton(Icons.More, Color.White, { menuOpen = true })
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
             }
@@ -598,6 +604,11 @@ countOffsetX = 17.5.dp,
                         "评论",
                         
                     )
+                    // ⋯ 菜单在评论右边 (Tanaka 2026-12-15); 评论盒右边有空位,
+                    // 占位收窄到 24dp 让三粒点贴近评论图标。
+                    Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
+                        IconButton(Icons.More, Color.White, { menuOpen = true })
+                    }
                 }
             }
 
