@@ -310,7 +310,7 @@ private fun discFields(raw: String): Pair<Int, String> {
     val n = Regex("^(?:disc)?\\s*(\\d+)", RegexOption.IGNORE_CASE)
         .find(s)?.groupValues?.get(1)?.toIntOrNull() ?: 0
     // 去掉 `disc1` 前缀后还剩下非空白字符 → 这句里有碟名，得留原文
-    val tail = s.replace(Regex("^disc\\s*\\d+\\s*", RegexOption.IGNORE_CASE), "").trim()
+    val tail = s.replace(Regex("^(?:disc\\s*)?\\d+\\s*", RegexOption.IGNORE_CASE), "").trim()
     return n to if (tail.isEmpty()) "" else s
 }
 
