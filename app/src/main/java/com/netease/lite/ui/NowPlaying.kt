@@ -227,7 +227,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                             contentAlignment = Alignment.Center,
                         ) {
                             listOf(0.96f,0.90f,0.84f,0.78f,0.72f).forEach { f ->
-                                Box(Modifier.size(disc * f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF2E2E2E), androidx.compose.foundation.shape.CircleShape))
+                                Box(Modifier.size(disc * f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF1E1E1E), androidx.compose.foundation.shape.CircleShape))
                             }
                             if (!song.cover.isNullOrEmpty()) {
                                 AsyncImage(
@@ -248,8 +248,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                             label = "needle",
                         )
                         androidx.compose.foundation.Canvas(
-                            Modifier.align(Alignment.TopCenter).offset(x = disc * 0.06f, y = (-disc * 0.34f))
-                                .size(disc * 0.62f, disc * 0.62f)
+                            Modifier.align(Alignment.TopCenter).offset(x = disc * 0.10f, y = (-disc * 0.26f))
+                                .size(disc * 0.50f, disc * 0.50f)
                                 .graphicsLayer {
                                     rotationZ = needleAngle
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.30f, 0.06f)
