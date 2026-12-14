@@ -400,7 +400,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         { vm.toggleLike(song) },
                         "喜欢",
 countOffsetX = 19.dp,
-                        biteRadius = 5.5.dp,
+                        biteRadius = 7.dp,
                         
                         countOffsetY = 5.dp,
                     )
@@ -465,7 +465,7 @@ countOffsetX = 19.dp,
                         { vm.toggleLike(song) },
                         "喜欢",
 countOffsetX = 19.dp,
-                        biteRadius = 5.5.dp,
+                        biteRadius = 7.dp,
                         
                         countOffsetY = 5.dp,
                     )
