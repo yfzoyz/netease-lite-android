@@ -86,6 +86,7 @@ class FixedNotificationProvider(context: Context) : DefaultMediaNotificationProv
             .build()
 
         val prev = CommandButton.Builder(CommandButton.ICON_PREVIOUS)
+            .setCustomIconResId(R.drawable.ic_notif_prev)
             .setPlayerCommand(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
             .setDisplayName("上一首")
             .setSlots(CommandButton.SLOT_BACK)
@@ -95,12 +96,14 @@ class FixedNotificationProvider(context: Context) : DefaultMediaNotificationProv
         val playPause = CommandButton.Builder(
             if (playing) CommandButton.ICON_PAUSE else CommandButton.ICON_PLAY,
         )
+            .setCustomIconResId(if (playing) R.drawable.ic_notif_pause else R.drawable.ic_notif_play)
             .setPlayerCommand(Player.COMMAND_PLAY_PAUSE)
             .setDisplayName(if (playing) "暂停" else "播放")
             .setSlots(CommandButton.SLOT_CENTRAL)
             .build()
 
         val next = CommandButton.Builder(CommandButton.ICON_NEXT)
+            .setCustomIconResId(R.drawable.ic_notif_next)
             .setPlayerCommand(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
             .setDisplayName("下一首")
             .setSlots(CommandButton.SLOT_FORWARD)
