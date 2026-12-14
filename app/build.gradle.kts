@@ -146,4 +146,5 @@ dependencies {
     // 里装 postMessage 桥用的。老系统 WebView（< 88）没有这个能力，运行时用
     // `WebViewFeature.isFeatureSupported` 判，不支持就走「亮出官方页面让用户自己点」。
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("com.google.zxing:core:3.5.3")
 }
