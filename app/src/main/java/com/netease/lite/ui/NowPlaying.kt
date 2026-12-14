@@ -401,7 +401,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         "喜欢",
 countOffsetX = 21.dp,
                         biteRadius = 5.5.dp,
-                        countOffsetY = 9.dp,
+                        countOffsetY = 12.dp,
                     )
                     Spacer(Modifier.width(14.dp))
                     SocialIcon(
@@ -465,7 +465,7 @@ countOffsetX = 21.dp,
                         "喜欢",
 countOffsetX = 21.dp,
                         biteRadius = 5.5.dp,
-                        countOffsetY = 9.dp,
+                        countOffsetY = 12.dp,
                     )
                     Spacer(Modifier.width(10.dp))
                     SocialIcon(
@@ -1061,7 +1061,7 @@ private fun SocialIcon(
     bite: Boolean = true,
     biteRadius: androidx.compose.ui.unit.Dp = 7.5.dp,
     iconSize: androidx.compose.ui.unit.Dp = 24.dp,
-    countOffsetY: androidx.compose.ui.unit.Dp = 9.dp,
+    countOffsetY: androidx.compose.ui.unit.Dp = 12.dp,
 ) {
     // 2026-12-12 Tanaka 对照官方截图定：数字小字叠在图标右上角，
     // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
@@ -1087,8 +1087,8 @@ private fun SocialIcon(
                                     color = Color.Black,
                                     radius = biteRadius.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
-                                        size.width - 4.dp.toPx(),
-                                        1.dp.toPx(),
+                                        (countOffsetX - 2.dp).toPx(),
+                                        (countOffsetY - 5.dp).toPx(),
                                     ),
                                     blendMode = BlendMode.Clear,
                                 )
