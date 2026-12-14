@@ -269,6 +269,10 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 r * 0.765f, center,
                                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f),
                             )
+                            // 内外圈深黑边 + 外圈底部渐变 (Tanaka 对照官方特写)
+                            drawCircle(Color.Black.copy(alpha = 0.9f), r * 0.952f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.022f))
+                            drawCircle(Color.Black.copy(alpha = 0.85f), r * 0.588f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.032f))
+                            drawCircle(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.28f))), r * 0.93f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.05f))
                         }
                         }
 
