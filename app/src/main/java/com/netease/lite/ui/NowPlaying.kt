@@ -224,7 +224,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
                         Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value + off }.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
                             val nc = ns?.cover
-                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.50f).clip(androidx.compose.foundation.shape.CircleShape))
+                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.42f).clip(androidx.compose.foundation.shape.CircleShape))
                         }
                     }
                     Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
@@ -245,7 +245,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                     },
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(disc * 0.50f).clip(androidx.compose.foundation.shape.CircleShape),
+                                    modifier = Modifier.size(disc * 0.42f).clip(androidx.compose.foundation.shape.CircleShape),
                                 )
                             }
                         }
