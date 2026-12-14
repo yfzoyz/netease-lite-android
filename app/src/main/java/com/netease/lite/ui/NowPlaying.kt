@@ -264,7 +264,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                             }
                         }
                     }
-                    val disc = LocalConfiguration.current.screenWidthDp.dp * 0.78f // 官方 fl.B: 唱片直径=屏宽78%
+                    val disc = LocalConfiguration.current.screenWidthDp.dp * 0.84f // 官方 fl.B 屏宽78%, Tanaka 2026-12-15 整个留声机放大一号 -> 84% (摆臂/磨砂底都按 disc 等比放大)
                     Box(Modifier.size(disc * 1.08f), contentAlignment = Alignment.Center) {
                     // 磨砂透明底固定不动, 唱片在上面滑 (Tanaka 2026-12-15 纠正)
                     // 官方两层: 外圈略大, 内圈和唱片一样大 (Tanaka 官方截图)。
