@@ -224,7 +224,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
                         Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value + off }.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
                             val nc = ns?.cover
-                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.62f).clip(androidx.compose.foundation.shape.CircleShape))
+                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.50f).clip(androidx.compose.foundation.shape.CircleShape))
                         }
                     }
                     Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
@@ -234,7 +234,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 .graphicsLayer { rotationZ = angle.value },
                             contentAlignment = Alignment.Center,
                         ) {
-                            listOf(0.96f,0.90f,0.84f,0.78f,0.72f).forEach { f ->
+                            listOf(0.98f,0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f).forEach { f ->
                                 Box(Modifier.size(disc * f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF1E1E1E), androidx.compose.foundation.shape.CircleShape))
                             }
                             if (!song.cover.isNullOrEmpty()) {
@@ -244,7 +244,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                     },
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(disc * 0.62f).clip(androidx.compose.foundation.shape.CircleShape),
+                                    modifier = Modifier.size(disc * 0.50f).clip(androidx.compose.foundation.shape.CircleShape),
                                 )
                             }
                         }
