@@ -226,18 +226,20 @@ fun NowPlayingPage(vm: AppViewModel) {
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
                     val qi = vm.player.queueIndex; val qq = vm.player.queue
                     listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
+                      if ((off > 0 && swipeX.value < 0f) || (off < 0 && swipeX.value > 0f)) {
                         Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = swipeX.value + off }, contentAlignment = Alignment.Center) {
                             val nc = ns?.cover
-                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape))
+                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(false).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape))
                             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_ring), contentDescription = null, modifier = Modifier.size(disc))
                         }
+                      }
                     }
                     Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
                         // 官方: 封面转, 黑胶环不转 (smallAlbumDisc 是 stableView 反向抵消)
                         if (!song.cover.isNullOrEmpty()) {
                             AsyncImage(
                                 model = remember(ctx, song.cover) {
-                                    ImageRequest.Builder(ctx).data(sizedCoverUrl(song.cover, 400.dp)).crossfade(true).build()
+                                    ImageRequest.Builder(ctx).data(sizedCoverUrl(song.cover, 400.dp)).crossfade(false).build()
                                 },
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
