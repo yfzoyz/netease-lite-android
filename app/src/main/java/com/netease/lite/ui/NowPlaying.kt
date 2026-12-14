@@ -20,6 +20,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.key
+import androidx.compose.ui.zIndex
 import coil.Coil
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -230,8 +232,8 @@ fun NowPlayingPage(vm: AppViewModel) {
 ,
                     contentAlignment = Alignment.Center,
                 ) {
-                    val angle = remember { androidx.compose.animation.core.Animatable(0f) }
-                    LaunchedEffect(song.id) { angle.snapTo(0f) }
+                    // 按歌 id 记: 切歌同一帧角度就是 0, 不等 effect 下一帧才归零闪一下
+                    val angle = remember(song.id) { androidx.compose.animation.core.Animatable(0f) }
                     LaunchedEffect(song.id, isPlaying, discDragging, pendingTargetIndex) {
                         if (isPlaying && !discDragging && pendingTargetIndex == null) {
                             while (true) {
@@ -251,32 +253,40 @@ fun NowPlayingPage(vm: AppViewModel) {
                     val pending = pendingTargetIndex
                     val qi = if (pending != null && vm.player.queueIndex != pending) pendingFromIndex else vm.player.queueIndex
                     val effSwipe = if (pending != null && vm.player.queueIndex == pending) 0f else swipeX.value
-                    // 上下首常驻组合 (在屏外): 封面提前加载好, 拖动时不再现加载闪图
-                    listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
-                        Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = effSwipe + off }, contentAlignment = Alignment.Center) {
+                    // 上一首/当前/下一首三张唱片按队列下标 key 住常驻:
+                    // 切歌时下一首那张直接变当前, 封面 painter 不重建不重载,
+                    // 中间图不再闪一帧空白 (Tanaka 2026-12-15 播放时闪图)。
+                    // 官方: 封面转, 黑胶环不转 (smallAlbumDisc 是 stableView 反向抵消)
+                    for (idx in (qi - 1)..(qi + 1)) {
+                        key(idx) {
+                            val ns = qq.getOrNull(idx)
                             val nc = ns?.cover
-                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).size(640).crossfade(false).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape))
-                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_ring), contentDescription = null, modifier = Modifier.size(disc))
+                            Box(
+                                Modifier.size(disc * 1.08f)
+                                    .zIndex(if (idx == qi) 1f else 0f)
+                                    .graphicsLayer { translationX = effSwipe + (idx - qi) * swPx },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (!nc.isNullOrEmpty()) {
+                                    AsyncImage(
+                                        model = remember(ctx, nc) {
+                                            ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).size(640).crossfade(false).build()
+                                        },
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape)
+                                            .then(
+                                                if (idx == qi) Modifier.graphicsLayer {
+                                                    rotationZ = angle.value
+                                                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                                                } else Modifier,
+                                            ),
+                                    )
+                                }
+                                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_ring), contentDescription = null, modifier = Modifier.size(disc))
+                            }
                         }
                     }
-                    Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = effSwipe }, contentAlignment = Alignment.Center) {
-                        // 官方: 封面转, 黑胶环不转 (smallAlbumDisc 是 stableView 反向抵消)
-                        if (!song.cover.isNullOrEmpty()) {
-                            AsyncImage(
-                                model = remember(ctx, song.cover) {
-                                    ImageRequest.Builder(ctx).data(sizedCoverUrl(song.cover, 400.dp)).size(640).crossfade(false).build()
-                                },
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape)
-                                    .graphicsLayer {
-                                        rotationZ = angle.value
-                                        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-                                    },
-                            )
-                        }
-                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_ring), contentDescription = null, modifier = Modifier.size(disc))
-                        }
 
                         // 唱臂: 官方参数 (PlayerVinylViewHolder + fl.a + gdy.webp 实测)
                         // 宽=0.455*唱片直径, 居中, 抬起-25度/300ms, 支点(宽/2, 高*0.12)
@@ -389,7 +399,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                         } else { swipeX.animateTo(0f, androidx.compose.animation.core.tween(400, easing = ease)); discDragging = false }
                                     }
                                 },
-                            ) { _, drag -> scope.launch { swipeX.snapTo(swipeX.value + drag) } }
+                            ) { _, drag -> swipeX.trySnapTo(swipeX.value + drag) }
                         }.then(
                         if (showLyrics) {
                             Modifier.clickable(
