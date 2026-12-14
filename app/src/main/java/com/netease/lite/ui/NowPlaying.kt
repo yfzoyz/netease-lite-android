@@ -137,7 +137,23 @@ fun NowPlayingPage(vm: AppViewModel) {
 
     val isPlaying = vm.player.isPlaying
     val swipeX = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(song.id) { swipeX.snapTo(0f) }
+    // 切歌过渡冻结: vm.next() 是异步的 (播放器回调才换 song), 若动画到位就
+    // 立刻把 swipeX 归零, 旧唱片会闪回中间一帧再换新歌 (Tanaka 2026-12-15
+    // 「滑动中间图片重合时图片会闪」.126 没修好就是这个)。改为: 动画到位后
+    // 记下目标队列下标, 播放器真正换到那首之前唱片层按旧下标+旧偏移冻结
+    // 渲染 (下一首已在中间), 换到的同一帧偏移直接按 0 算, 无跳变帧。
+    var pendingTargetIndex by remember { mutableStateOf<Int?>(null) }
+    var pendingFromIndex by remember { mutableStateOf(0) }
+    LaunchedEffect(song.id) { swipeX.snapTo(0f); pendingTargetIndex = null }
+    LaunchedEffect(pendingTargetIndex) {
+        val target = pendingTargetIndex ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(2000)
+        if (pendingTargetIndex == target && vm.player.queueIndex != target) {
+            // 播放器没换过去 (队列变化等): 滑回来, 别把唱片冻在半路
+            pendingTargetIndex = null
+            swipeX.animateTo(0f, androidx.compose.animation.core.tween(400))
+        }
+    }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val liked = vm.likedIds[song.id] == true
     val duration = vm.player.durationMs.coerceAtLeast(0L)
@@ -222,19 +238,21 @@ fun NowPlayingPage(vm: AppViewModel) {
                     val disc = LocalConfiguration.current.screenWidthDp.dp * 0.78f // 官方 fl.B: 唱片直径=屏宽78%
                     Box(Modifier.size(disc * 1.08f), contentAlignment = Alignment.Center) {
                     // 磨砂透明底固定不动, 唱片在上面滑 (Tanaka 2026-12-15 纠正)
-                    Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f)))).border(1.dp, Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape))
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_disc_mask), contentDescription = null, modifier = Modifier.size(disc * 1.08f))
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
-                    val qi = vm.player.queueIndex; val qq = vm.player.queue
+                    val qq = vm.player.queue
+                    val pending = pendingTargetIndex
+                    val qi = if (pending != null && vm.player.queueIndex != pending) pendingFromIndex else vm.player.queueIndex
+                    val effSwipe = if (pending != null && vm.player.queueIndex == pending) 0f else swipeX.value
+                    // 上下首常驻组合 (在屏外): 封面提前加载好, 拖动时不再现加载闪图
                     listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
-                      if ((off > 0 && swipeX.value < 0f) || (off < 0 && swipeX.value > 0f)) {
-                        Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = swipeX.value + off }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = effSwipe + off }, contentAlignment = Alignment.Center) {
                             val nc = ns?.cover
                             if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(false).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape))
                             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_ring), contentDescription = null, modifier = Modifier.size(disc))
                         }
-                      }
                     }
-                    Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = effSwipe }, contentAlignment = Alignment.Center) {
                         // 官方: 封面转, 黑胶环不转 (smallAlbumDisc 是 stableView 反向抵消)
                         if (!song.cover.isNullOrEmpty()) {
                             AsyncImage(
@@ -350,9 +368,14 @@ fun NowPlayingPage(vm: AppViewModel) {
                                     val vel = t / maxOf(1L, System.currentTimeMillis() - dragStartMs).toFloat()
                                     val ease = androidx.compose.animation.core.CubicBezierEasing(0.25f, 0.46f, 0.45f, 0.94f)
                                     scope.launch {
-                                        if (t < -swipeScreenPx / 2 || vel < -1.7f) { swipeX.animateTo(-swipeScreenPx, androidx.compose.animation.core.tween(400, easing = ease)); vm.next(); swipeX.snapTo(0f) }
-                                        else if (t > swipeScreenPx / 2 || vel > 1.7f) { swipeX.animateTo(swipeScreenPx, androidx.compose.animation.core.tween(400, easing = ease)); vm.previous(); swipeX.snapTo(0f) }
-                                        else swipeX.animateTo(0f, androidx.compose.animation.core.tween(400, easing = ease))
+                                        val qiNow = vm.player.queueIndex
+                                        if ((t < -swipeScreenPx / 2 || vel < -1.7f) && qiNow + 1 < vm.player.queue.size) {
+                                            swipeX.animateTo(-swipeScreenPx, androidx.compose.animation.core.tween(400, easing = ease))
+                                            pendingFromIndex = qiNow; pendingTargetIndex = qiNow + 1; vm.next()
+                                        } else if ((t > swipeScreenPx / 2 || vel > 1.7f) && qiNow > 0) {
+                                            swipeX.animateTo(swipeScreenPx, androidx.compose.animation.core.tween(400, easing = ease))
+                                            pendingFromIndex = qiNow; pendingTargetIndex = qiNow - 1; vm.previous()
+                                        } else swipeX.animateTo(0f, androidx.compose.animation.core.tween(400, easing = ease))
                                     }
                                 },
                             ) { _, drag -> scope.launch { swipeX.snapTo(swipeX.value + drag) } }
