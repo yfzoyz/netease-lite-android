@@ -248,6 +248,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 )
                             }
                         }
+                        }
 
                         // 唱臂（官方形状：顶部支点，弯臂落到唱片右上）
                         val needleAngle by androidx.compose.animation.core.animateFloatAsState(
@@ -279,7 +280,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 size = androidx.compose.ui.geometry.Size(w * 0.20f, h * 0.075f),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.02f, w * 0.02f),
                             )
-                        }
                     }
                     }
                 }
