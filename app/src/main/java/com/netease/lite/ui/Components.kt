@@ -480,7 +480,7 @@ fun SongRow(
     selected: Boolean? = null,
     /** 是否显示封面。设置里「歌曲列表显示封面」关掉时传 false，行高也跟着收窄。 */
     showCover: Boolean = true,
-    scrollName: Boolean = true,
+    scrollName: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val s = skin

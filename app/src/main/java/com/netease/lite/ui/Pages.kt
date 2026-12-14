@@ -154,7 +154,7 @@ fun SongList(
     /** 出现在这个歌单页里时给「从歌单删除」用；null 表示不在歌单里。 */
     playlistId: Long? = null,
     batchable: Boolean = false,
-    scrollName: Boolean = true,
+    scrollName: Boolean = false,
     /**
      * 列表**底部**的内容（歌手页热门歌曲下面那一栏「查看全部歌曲」、全部歌曲页的
      * 「加载更多」）。
