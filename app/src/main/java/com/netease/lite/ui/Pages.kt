@@ -154,6 +154,7 @@ fun SongList(
     /** 出现在这个歌单页里时给「从歌单删除」用；null 表示不在歌单里。 */
     playlistId: Long? = null,
     batchable: Boolean = false,
+    scrollName: Boolean = true,
     /**
      * 列表**底部**的内容（歌手页热门歌曲下面那一栏「查看全部歌曲」、全部歌曲页的
      * 「加载更多」）。
@@ -264,6 +265,7 @@ fun SongList(
                     local = vm.local.has(song.id),
                     selected = if (picking) picked.contains(song.id) else null,
                     showCover = vm.listCover,
+                    scrollName = scrollName,
                     onClick = {
                         if (picking) {
                             if (picked.contains(song.id)) picked.remove(song.id) else picked.add(song.id)
@@ -807,7 +809,7 @@ private fun PageHero(
 @Composable
 fun DailyPage(vm: AppViewModel) {
     PageShell(vm, vm.dailySongs.isEmpty(), "今天的推荐还没出来，下拉或等一会儿再来") {
-        SongList(vm, vm.dailySongs, contextId = -1, contextName = "每日推荐") {
+        SongList(vm, vm.dailySongs, contextId = -1, contextName = "每日推荐", scrollName = false) {
             // 用户 m00932 第⑩点：仿桌面端 `.daily-head` 加一个「大框框」。
             // 日期取本机当天 —— 接口给的 reason 只影响说明文字，
             // 而这一格大数字本来就是「今天的推荐」的日期戳，用本机时间更稳。

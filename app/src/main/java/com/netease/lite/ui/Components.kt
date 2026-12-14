@@ -480,6 +480,7 @@ fun SongRow(
     selected: Boolean? = null,
     /** 是否显示封面。设置里「歌曲列表显示封面」关掉时传 false，行高也跟着收窄。 */
     showCover: Boolean = true,
+    scrollName: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val s = skin
@@ -570,12 +571,23 @@ fun SongRow(
         }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                NameMarquee(
-                    song.name,
-                    if (isPlaying) s.accent else s.text0,
-                    14.sp,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+                if (scrollName) {
+                    NameMarquee(
+                        song.name,
+                        if (isPlaying) s.accent else s.text0,
+                        14.sp,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                } else {
+                    Text(
+                        song.name,
+                        color = if (isPlaying) s.accent else s.text0,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
                 // 第⑱点：歌名后面接歌曲后缀（别名），放不下时循环滚动、两端渐隐。
                 // 与桌面 `.tl-alias` 同一套规则：歌名优先，后缀只吃剩下的空间；
                 // 歌名自己都撑满一行时后缀整块让位（这里 weight 分到 0 宽度，
