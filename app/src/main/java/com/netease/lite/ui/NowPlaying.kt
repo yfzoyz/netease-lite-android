@@ -526,17 +526,19 @@ countOffsetX = 17.5.dp,
                         countOffsetY = 7.dp,
                     )
                     Spacer(Modifier.width(2.dp))
-                    SocialIcon(
-                        Icons.Comment,
-                        Color.White.copy(alpha = 0.9f),
-                        socialCount(vm.songCommentCount),
-                        { vm.go(Route.Comments("song", song.id, song.name)) },
-                        "评论",
-                        
-                    )
+                    // 评论盒收窄占位, 让收藏/评论靠向三粒点 (图标本身不裁)
+                    Box(Modifier.width(34.dp)) {
+                        SocialIcon(
+                            Icons.Comment,
+                            Color.White.copy(alpha = 0.9f),
+                            socialCount(vm.songCommentCount),
+                            { vm.go(Route.Comments("song", song.id, song.name)) },
+                            "评论",
+                        )
+                    }
                     // ⋯ 菜单在评论右边 (Tanaka 2026-12-15); 评论盒右边有空位,
-                    // 占位 2dp, 收藏/评论明显往三粒点靠。
-                    Box(Modifier.width(2.dp), contentAlignment = Alignment.Center) {
+                    // 三粒点占位恢复 38dp 防裁切, 靠拢靠收窄评论占位。
+                    Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
                         IconButton(Icons.More, Color.White, { menuOpen = true })
                     }
                 }
@@ -596,17 +598,19 @@ countOffsetX = 17.5.dp,
                         countOffsetY = 7.dp,
                     )
                     Spacer(Modifier.width(2.dp))
-                    SocialIcon(
-                        Icons.Comment,
-                        Color.White.copy(alpha = 0.9f),
-                        socialCount(vm.songCommentCount),
-                        { vm.go(Route.Comments("song", song.id, song.name)) },
-                        "评论",
-                        
-                    )
+                    // 评论盒收窄占位, 让收藏/评论靠向三粒点 (图标本身不裁)
+                    Box(Modifier.width(34.dp)) {
+                        SocialIcon(
+                            Icons.Comment,
+                            Color.White.copy(alpha = 0.9f),
+                            socialCount(vm.songCommentCount),
+                            { vm.go(Route.Comments("song", song.id, song.name)) },
+                            "评论",
+                        )
+                    }
                     // ⋯ 菜单在评论右边 (Tanaka 2026-12-15); 评论盒右边有空位,
-                    // 占位 2dp, 收藏/评论明显往三粒点靠。
-                    Box(Modifier.width(2.dp), contentAlignment = Alignment.Center) {
+                    // 三粒点占位恢复 38dp 防裁切, 靠拢靠收窄评论占位。
+                    Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
                         IconButton(Icons.More, Color.White, { menuOpen = true })
                     }
                 }
