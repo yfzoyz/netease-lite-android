@@ -170,7 +170,7 @@ fun NowPlayingPage(vm: AppViewModel) {
         val qiNow = vm.player.queueIndex
         val target = qiNow + dir
         if (target !in vm.player.queue.indices) {
-            if (dir < 0) vm.previous()
+            if (dir < 0) vm.previous() else vm.notify("已经是最后一首了")
             return
         }
         discDragging = true
@@ -426,7 +426,10 @@ fun NowPlayingPage(vm: AppViewModel) {
                                         } else if ((t > swipeScreenPx / 2 || vel > 1.7f) && qiNow > 0) {
                                             swipeX.animateTo(swipeScreenPx, androidx.compose.animation.core.tween(400, easing = ease))
                                             pendingFromIndex = qiNow; pendingTargetIndex = qiNow - 1; vm.previous()
-                                        } else { swipeX.animateTo(0f, androidx.compose.animation.core.tween(400, easing = ease)); discDragging = false }
+                                        } else {
+                                            swipeX.animateTo(0f, androidx.compose.animation.core.tween(400, easing = ease)); discDragging = false
+                                            if ((t < -swipeScreenPx / 2 || vel < -1.7f) && qiNow + 1 >= vm.player.queue.size) vm.notify("已经是最后一首了")
+                                        }
                                     }
                                 },
                             ) { _, drag -> scope.launch { swipeX.snapTo(swipeX.value + drag) } }
