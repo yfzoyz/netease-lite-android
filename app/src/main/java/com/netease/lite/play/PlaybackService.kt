@@ -79,7 +79,7 @@ class PlaybackService : MediaSessionService() {
         // 在窄屏上被系统折叠成「更多」，反而不好按。
         session = MediaSession.Builder(this, player)
             .setCallback(SessionCallback())
-            .setBitmapLoader(androidx.media3.session.CacheBitmapLoader(androidx.media3.session.DataSourceBitmapLoader.Builder(this).build()))
+            .setBitmapLoader(androidx.media3.session.CacheBitmapLoader(androidx.media3.session.SimpleBitmapLoader()))
             // 点通知/锁屏封面回到 App。没有这一条，点通知是没有任何反应的。
             .setSessionActivity(contentIntent(this, packageName))
             // 第⑫点：通知栏/锁屏除了播放暂停上下首，还要有「红心」和「循环模式」。
