@@ -216,9 +216,9 @@ fun NowPlayingPage(vm: AppViewModel) {
                             }
                         }
                     }
-                    val disc = coverH * 0.74f
+                    val disc = LocalConfiguration.current.screenWidthDp.dp * 0.76f
                     Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(disc * 1.08f).offset(x = disc * 0.04f, y = disc * 0.02f).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.10f)))
+                    Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.10f)))
                     Box(Modifier.size(disc), contentAlignment = Alignment.Center) {
                         Box(
                             Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape)
