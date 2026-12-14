@@ -135,6 +135,7 @@ fun NowPlayingPage(vm: AppViewModel) {
 
     val isPlaying = vm.player.isPlaying
     val swipeX = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(song.id) { swipeX.snapTo(0f) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val liked = vm.likedIds[song.id] == true
     val duration = vm.player.durationMs.coerceAtLeast(0L)
