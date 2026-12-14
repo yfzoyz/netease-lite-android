@@ -203,7 +203,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 顶栏下方留 84dp 再开始放图（对照官方：图顶在顶栏下面、
                 // 图底在六成处），上沿也从底色溶进来，不再是硬切的图片顶边。
                 Box(
-                    Modifier.fillMaxWidth().padding(top = 64.dp).height(coverH)
+                    Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH)
 ,
                     contentAlignment = Alignment.Center,
                 ) {
@@ -220,9 +220,11 @@ fun NowPlayingPage(vm: AppViewModel) {
                     Box(Modifier.size(disc * 1.08f), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.10f)))
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
-                    listOf(swPx, -swPx).forEach { off ->
+                    val qi = vm.player.queueIndex; val qq = vm.player.queue
+                    listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
                         Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value + off }.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
-                            if (!song.cover.isNullOrEmpty()) AsyncImage(model = remember(ctx, song.cover) { ImageRequest.Builder(ctx).data(sizedCoverUrl(song.cover, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.62f).clip(androidx.compose.foundation.shape.CircleShape))
+                            val nc = ns?.cover
+                            if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.62f).clip(androidx.compose.foundation.shape.CircleShape))
                         }
                     }
                     Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
