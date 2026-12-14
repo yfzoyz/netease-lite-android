@@ -237,6 +237,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                             listOf(0.98f,0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f).forEach { f ->
                                 Box(Modifier.size(disc * f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF1E1E1E), androidx.compose.foundation.shape.CircleShape))
                             }
+                            Box(Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.10f)))))
                             if (!song.cover.isNullOrEmpty()) {
                                 AsyncImage(
                                     model = remember(ctx, song.cover) {
