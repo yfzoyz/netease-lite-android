@@ -1318,7 +1318,9 @@ fun MiniPlayer(vm: AppViewModel) {
                         .graphicsLayer { rotationZ = angle.value },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Cover(song.cover, 30.dp, 15.dp)
+                    Box(Modifier.size(38.dp).clip(CircleShape).border(1.dp, Color(0xFF2A2A2A), CircleShape))
+                    Box(Modifier.size(34.dp).clip(CircleShape).border(1.dp, Color(0xFF222222), CircleShape))
+                    Cover(song.cover, 28.dp, 14.dp)
                 }
                 Box(Modifier.size(6.dp).clip(CircleShape).background(s.bg1))
             }
