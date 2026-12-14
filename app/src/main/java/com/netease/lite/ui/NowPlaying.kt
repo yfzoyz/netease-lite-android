@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.ContentScale
 import coil.Coil
 import coil.compose.AsyncImage
@@ -197,16 +198,21 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 2026-12-12 Tanaka「图片放中间上下渐变」: 封面不再贴顶，
                 // 顶栏下方留 84dp 再开始放图（对照官方：图顶在顶栏下面、
                 // 图底在六成处），上沿也从底色溶进来，不再是硬切的图片顶边。
+                val swipeX = remember { androidx.compose.animation.core.Animatable(0f) }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
                 Box(
                     Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH)
                         .pointerInput(Unit) {
-                            var total = 0f
-                            androidx.compose.foundation.gestures.detectHorizontalDragGestures(
-                                onDragStart = { total = 0f },
+                            detectHorizontalDragGestures(
                                 onDragEnd = {
-                                    if (total < -80f) vm.next() else if (total > 80f) vm.previous()
+                                    val t = swipeX.value
+                                    scope.launch {
+                                        if (t < -90f) { swipeX.animateTo(-900f, androidx.compose.animation.core.tween(180)); vm.next(); swipeX.snapTo(900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(220)) }
+                                        else if (t > 90f) { swipeX.animateTo(900f, androidx.compose.animation.core.tween(180)); vm.previous(); swipeX.snapTo(-900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(220)) }
+                                        else swipeX.animateTo(0f, androidx.compose.animation.core.tween(180))
+                                    }
                                 },
-                            ) { _, drag -> total += drag }
+                            ) { _, drag -> scope.launch { swipeX.snapTo(swipeX.value + drag) } }
                         },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -219,16 +225,17 @@ fun NowPlayingPage(vm: AppViewModel) {
                             }
                         }
                     }
-                    val disc = coverH * 0.82f
-                    Box(Modifier.size(disc), contentAlignment = Alignment.Center) {
+                    val disc = coverH * 0.74f
+                    Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
                         Box(
                             Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(Color(0xFF111111))
                                 .graphicsLayer { rotationZ = angle.value },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Box(Modifier.size(disc * 0.92f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF2A2A2A), androidx.compose.foundation.shape.CircleShape))
-                            Box(Modifier.size(disc * 0.84f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF222222), androidx.compose.foundation.shape.CircleShape))
+                            listOf(0.96f,0.90f,0.84f,0.78f,0.72f).forEach { f ->
+                                Box(Modifier.size(disc * f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF2E2E2E), androidx.compose.foundation.shape.CircleShape))
+                            }
                             if (!song.cover.isNullOrEmpty()) {
                                 AsyncImage(
                                     model = remember(ctx, song.cover) {
@@ -244,14 +251,14 @@ fun NowPlayingPage(vm: AppViewModel) {
                         // 唱臂
                         Box(
                             Modifier.align(Alignment.TopEnd).padding(end = disc * 0.10f)
-                                .size(22.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(Color(0xFFE8E8E8)),
+                                .size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(Color(0xFFCCCCCC)),
                         )
                         Box(
                             Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = disc * 0.16f)
-                                .width(5.dp).height(disc * 0.42f)
+                                .width(4.dp).height(disc * 0.46f)
                                 .graphicsLayer { rotationZ = 28f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) }
-                                .background(Color(0xFFF2F2F2), RoundedCornerShape(3.dp)),
+                                .background(Color(0xFFDDDDDD), RoundedCornerShape(2.dp)),
                         )
                     }
                 }
