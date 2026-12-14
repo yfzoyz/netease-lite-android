@@ -248,7 +248,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 )
                             }
                         }
-                        Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.85f)))
 
                         // 唱臂（官方形状：顶部支点，弯臂落到唱片右上）
                         val needleAngle by androidx.compose.animation.core.animateFloatAsState(
