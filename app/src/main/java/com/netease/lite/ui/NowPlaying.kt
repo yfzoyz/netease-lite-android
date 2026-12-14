@@ -134,6 +134,8 @@ fun NowPlayingPage(vm: AppViewModel) {
     }
 
     val isPlaying = vm.player.isPlaying
+    val swipeX = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val liked = vm.likedIds[song.id] == true
     val duration = vm.player.durationMs.coerceAtLeast(0L)
     var dragPos by remember(song.id) { mutableStateOf(-1L) }
@@ -199,8 +201,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 2026-12-12 Tanaka「图片放中间上下渐变」: 封面不再贴顶，
                 // 顶栏下方留 84dp 再开始放图（对照官方：图顶在顶栏下面、
                 // 图底在六成处），上沿也从底色溶进来，不再是硬切的图片顶边。
-                val swipeX = remember { androidx.compose.animation.core.Animatable(0f) }
-                val scope = androidx.compose.runtime.rememberCoroutineScope()
                 Box(
                     Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH)
 ,
@@ -216,7 +216,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                         }
                     }
                     val disc = coverH * 0.74f
-                    Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = swipeX.value }.clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(disc), contentAlignment = Alignment.Center) {
                         Box(
                             Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(Color(0xFF111111))
@@ -240,16 +241,17 @@ fun NowPlayingPage(vm: AppViewModel) {
                         Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.85f)))
                         // 唱臂
                         Box(
-                            Modifier.align(Alignment.TopEnd).padding(end = disc * 0.10f)
+                            Modifier.align(Alignment.TopEnd).padding(end = disc * 0.38f)
                                 .size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(Color(0xFFCCCCCC)),
                         )
                         Box(
-                            Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = disc * 0.16f)
+                            Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = disc * 0.42f)
                                 .width(4.dp).height(disc * 0.46f)
                                 .graphicsLayer { rotationZ = 28f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) }
                                 .background(Color(0xFFDDDDDD), RoundedCornerShape(2.dp)),
                         )
+                    }
                     }
                 }
             } else {

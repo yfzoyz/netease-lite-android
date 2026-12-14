@@ -345,7 +345,7 @@ fun AppShell(vm: AppViewModel) {
     }
 
     // 左上角固定三横：每个界面都在，点开侧栏（2026-12-14 Tanaka，左右滑切歌与抽屉手势冲突，抽屉手势已关）
-    if (!drawer.isOpen) Box(Modifier.fillMaxSize().statusBarsPadding()) {
+    if (!drawer.isOpen && vm.route != Route.NowPlaying) Box(Modifier.fillMaxSize().statusBarsPadding()) {
         Column(
             Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 6.dp)
                 .size(40.dp).clip(RoundedCornerShape(50))
