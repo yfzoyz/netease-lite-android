@@ -205,7 +205,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 顶栏下方留 84dp 再开始放图（对照官方：图顶在顶栏下面、
                 // 图底在六成处），上沿也从底色溶进来，不再是硬切的图片顶边。
                 Box(
-                    Modifier.fillMaxWidth().padding(top = 124.dp).height(coverH)
+                    Modifier.fillMaxWidth().padding(top = 148.dp).height(coverH) // 对照官方截图: 唱片中心在屏高42.6%, 比之前低约3%
 ,
                     contentAlignment = Alignment.Center,
                 ) {
@@ -266,8 +266,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                             label = "needle",
                         )
                         androidx.compose.foundation.Canvas(
-                            Modifier.align(Alignment.TopCenter).offset(y = (-disc * 0.163f))
-                                .size(disc * 0.455f, disc * 0.408f)
+                            Modifier.align(Alignment.TopCenter).offset(y = (-disc * 0.267f))
+                                .size(disc * 0.571f, disc * 0.512f)
                                 .graphicsLayer {
                                     rotationZ = needleAngle
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.12f)
@@ -281,17 +281,17 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 cubicTo(w * 0.50f, h * 0.30f, w * 0.545f, h * 0.44f, w * 0.62f, h * 0.60f)
                                 cubicTo(w * 0.68f, h * 0.72f, w * 0.76f, h * 0.80f, w * 0.845f, h * 0.845f)
                             }
-                            drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.036f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                            drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.024f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
                             // 支点: 黑外圈+白内圈+灰芯
-                            drawCircle(Color.Black, w * 0.085f, pivot)
-                            drawCircle(Color.White, w * 0.053f, pivot)
-                            drawCircle(Color(0xFFBDBDBD), w * 0.023f, pivot)
+                            drawCircle(Color.Black.copy(alpha = 0.35f), w * 0.048f, pivot)
+                            drawCircle(Color.White, w * 0.034f, pivot)
+                            drawCircle(Color(0xFFBDBDBD), w * 0.015f, pivot)
                             // 唱头: 斜置白圆角矩形+两道灰线
                             withTransform({ rotate(40f, androidx.compose.ui.geometry.Offset(w * 0.90f, h * 0.90f)) }) {
                                 drawRoundRect(
                                     Color.White,
                                     topLeft = androidx.compose.ui.geometry.Offset(w * 0.835f, h * 0.862f),
-                                    size = androidx.compose.ui.geometry.Size(w * 0.13f, h * 0.076f),
+                                    size = androidx.compose.ui.geometry.Size(w * 0.16f, h * 0.09f),
                                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.015f, w * 0.015f),
                                 )
                                 drawLine(Color(0xFF9E9E9E), androidx.compose.ui.geometry.Offset(w * 0.875f, h * 0.885f), androidx.compose.ui.geometry.Offset(w * 0.93f, h * 0.885f), strokeWidth = w * 0.008f)
