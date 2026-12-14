@@ -197,49 +197,49 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 2026-12-12 Tanaka「图片放中间上下渐变」: 封面不再贴顶，
                 // 顶栏下方留 84dp 再开始放图（对照官方：图顶在顶栏下面、
                 // 图底在六成处），上沿也从底色溶进来，不再是硬切的图片顶边。
-                Box(Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH)) {
-                    if (!song.cover.isNullOrEmpty()) {
-                        AsyncImage(
-                            model = remember(ctx, song.cover) {
-                                ImageRequest.Builder(ctx)
-                                    .data(sizedCoverUrl(song.cover, 400.dp))
-                                    .crossfade(true)
-                                    .build()
-                            },
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                                // 放大 6% 把原图自带的白边推出画面外
-                                // （2026-12-12 Tanaka 发现：原图有白边
-                                // 就出接痕，白边在渐隐带里会显成一条）。
-                                .graphicsLayer {
-                                    scaleX = 1.06f
-                                    scaleY = 1.06f
-                                }
-                                // 图片本身上下渐隐（2026-12-12 Tanaka：
-                                // 还是有接痕）。原来是盖一层底色遮罩，
-                                // 遮罩色和背景色在封面底边对不齐就留
-                                // 一条横线；改成图片透明度溶进背景，
-                                // 透出来就是背景本身，永远没接痕。
-                                .graphicsLayer {
-                                    compositingStrategy = CompositingStrategy.Offscreen
-                                }
-                                .drawWithContent {
-                                    drawContent()
-                                    drawRect(
-                                        brush = Brush.verticalGradient(
-                                            0f to Color.Transparent,
-                                            0.10f to Color.White.copy(alpha = 0.55f),
-                                            0.18f to Color.White,
-                                            0.52f to Color.White,
-                                            0.68f to Color.White.copy(alpha = 0.72f),
-                                            0.82f to Color.White.copy(alpha = 0.42f),
-                                            0.93f to Color.White.copy(alpha = 0.16f),
-                                            1f to Color.Transparent,
-                                        ),
-                                        blendMode = BlendMode.DstIn,
-                                    )
-                                },
+                Box(Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH), contentAlignment = Alignment.Center) {
+                    val angle = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(isPlaying) {
+                        if (isPlaying) {
+                            while (true) {
+                                angle.animateTo(angle.value + 360f, androidx.compose.animation.core.tween(20000, easing = androidx.compose.animation.core.LinearEasing))
+                                angle.snapTo(angle.value % 360f)
+                            }
+                        }
+                    }
+                    val disc = coverH * 0.82f
+                    Box(Modifier.size(disc), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(Color(0xFF111111))
+                                .graphicsLayer { rotationZ = angle.value },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.size(disc * 0.92f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF2A2A2A), androidx.compose.foundation.shape.CircleShape))
+                            Box(Modifier.size(disc * 0.84f).clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, Color(0xFF222222), androidx.compose.foundation.shape.CircleShape))
+                            if (!song.cover.isNullOrEmpty()) {
+                                AsyncImage(
+                                    model = remember(ctx, song.cover) {
+                                        ImageRequest.Builder(ctx).data(sizedCoverUrl(song.cover, 400.dp)).crossfade(true).build()
+                                    },
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(disc * 0.62f).clip(androidx.compose.foundation.shape.CircleShape),
+                                )
+                            }
+                        }
+                        Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.85f)))
+                        // 唱臂
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(end = disc * 0.10f)
+                                .size(22.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(Color(0xFFE8E8E8)),
+                        )
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = disc * 0.16f)
+                                .width(5.dp).height(disc * 0.42f)
+                                .graphicsLayer { rotationZ = 28f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) }
+                                .background(Color(0xFFF2F2F2), RoundedCornerShape(3.dp)),
                         )
                     }
                 }
