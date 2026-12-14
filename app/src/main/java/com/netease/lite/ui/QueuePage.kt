@@ -168,13 +168,11 @@ private fun QueueRow(
         Cover(song.cover, 38.dp, s.radii.baseDp.coerceAtMost(8.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            NameMarquee(
                 song.name,
-                color = if (isCurrent) s.accent else s.text0,
-                fontSize = 13.5.sp,
+                if (isCurrent) s.accent else s.text0,
+                13.5.sp,
                 fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

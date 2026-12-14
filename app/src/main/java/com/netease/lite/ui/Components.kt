@@ -570,12 +570,11 @@ fun SongRow(
         }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                NameMarquee(
                     song.name,
-                    color = if (isPlaying) s.accent else s.text0,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    if (isPlaying) s.accent else s.text0,
+                    14.sp,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 // 第⑱点：歌名后面接歌曲后缀（别名），放不下时循环滚动、两端渐隐。
                 // 与桌面 `.tl-alias` 同一套规则：歌名优先，后缀只吃剩下的空间；
