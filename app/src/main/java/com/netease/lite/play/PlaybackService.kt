@@ -79,7 +79,22 @@ class PlaybackService : MediaSessionService() {
         // 在窄屏上被系统折叠成「更多」，反而不好按。
         session = MediaSession.Builder(this, player)
             .setCallback(SessionCallback())
-            .setBitmapLoader(androidx.media3.session.CacheBitmapLoader(androidx.media3.session.SimpleBitmapLoader()))
+            .setBitmapLoader(androidx.media3.session.CacheBitmapLoader(object : androidx.media3.session.BitmapLoader {
+                override fun decodeBitmap(data: ByteArray) = com.google.common.util.concurrent.Futures.immediateFuture(android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size))
+                override fun loadBitmap(uri: Uri): com.google.common.util.concurrent.ListenableFuture<android.graphics.Bitmap> {
+                    val f = com.google.common.util.concurrent.SettableFuture.create<android.graphics.Bitmap>()
+                    Thread {
+                        try {
+                            val url = uri.toString().substringBefore('?') + "?param=500y500"
+                            val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                            conn.setRequestProperty("User-Agent", "Mozilla/5.0")
+                            val bmp = android.graphics.BitmapFactory.decodeStream(conn.inputStream)
+                            if (bmp != null) f.set(bmp) else f.setException(java.io.IOException("decode"))
+                        } catch (e: Exception) { f.setException(e) }
+                    }.start()
+                    return f
+                }
+            }))
             // 点通知/锁屏封面回到 App。没有这一条，点通知是没有任何反应的。
             .setSessionActivity(contentIntent(this, packageName))
             // 第⑫点：通知栏/锁屏除了播放暂停上下首，还要有「红心」和「循环模式」。
