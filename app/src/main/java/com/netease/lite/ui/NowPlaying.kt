@@ -259,7 +259,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         androidx.compose.foundation.Image(
                             androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_needle),
                             contentDescription = null,
-                            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-disc * 0.267f))
+                            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-disc * 0.217f))
                                 .size(disc * 0.571f, disc * 0.512f)
                                 .graphicsLayer {
                                     rotationZ = needleAngle
