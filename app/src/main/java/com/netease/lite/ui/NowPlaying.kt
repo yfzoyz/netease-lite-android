@@ -322,8 +322,14 @@ fun NowPlayingPage(vm: AppViewModel) {
                         androidx.compose.foundation.Image(
                             androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_needle),
                             contentDescription = null,
-                            modifier = Modifier.align(Alignment.TopCenter).zIndex(2f).offset(y = (-disc * 0.217f))
-                                .size(disc * 0.571f, disc * 0.512f)
+                            // 摆臂大小不动 (Tanaka 2026-12-15): 留声机放大只放大唱片,
+                            // 摆臂按放大前的 78% 基准算尺寸和位置。
+                            modifier = Modifier.align(Alignment.TopCenter).zIndex(2f)
+                                .offset(y = (-LocalConfiguration.current.screenWidthDp.dp * 0.78f * 0.217f))
+                                .size(
+                                    LocalConfiguration.current.screenWidthDp.dp * 0.78f * 0.571f,
+                                    LocalConfiguration.current.screenWidthDp.dp * 0.78f * 0.512f,
+                                )
                                 .graphicsLayer {
                                     rotationZ = needleAngle
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.12f)
