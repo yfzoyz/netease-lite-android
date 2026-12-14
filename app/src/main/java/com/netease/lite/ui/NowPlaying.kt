@@ -410,6 +410,9 @@ fun NowPlayingPage(vm: AppViewModel) {
                         socialCount(vm.songCommentCount),
                         { vm.go(Route.Comments("song", song.id, song.name)) },
                         "评论",
+                        countOffsetX = 20.dp,
+                        biteRadius = 10.dp,
+                        countOffsetY = 7.dp,
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -473,6 +476,9 @@ fun NowPlayingPage(vm: AppViewModel) {
                         socialCount(vm.songCommentCount),
                         { vm.go(Route.Comments("song", song.id, song.name)) },
                         "评论",
+                        countOffsetX = 20.dp,
+                        biteRadius = 10.dp,
+                        countOffsetY = 7.dp,
                     )
                 }
             }
