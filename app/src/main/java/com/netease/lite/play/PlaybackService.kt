@@ -216,7 +216,7 @@ class PlaybackService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
-        return listOf(heart, repeat)
+        return emptyList()
     }
 
     /**

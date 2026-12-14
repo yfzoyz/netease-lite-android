@@ -134,6 +134,6 @@ class FixedNotificationProvider(context: Context) : DefaultMediaNotificationProv
             .build()
 
         // 顺序 = 展开后从左到右的顺序（用户 m00932 第⑥点）。
-        return ImmutableList.of(heart, prev, playPause, next, repeat)
+        return ImmutableList.of(prev, playPause, next)
     }
 }
