@@ -206,7 +206,7 @@ fun AppShell(vm: AppViewModel) {
 
     ModalNavigationDrawer(
         drawerState = drawer,
-        gesturesEnabled = true,
+        gesturesEnabled = false,
         drawerContent = {
             ModalDrawerSheet(
                 drawerContainerColor = skin.bg1,
@@ -340,6 +340,23 @@ fun AppShell(vm: AppViewModel) {
             // 那是用户从任意页面回到当前播放的唯一入口。
             if (!onNowPlaying) {
                 MiniPlayer(vm)
+            }
+        }
+    }
+
+    // 左上角固定三横：每个界面都在，点开侧栏（2026-12-14 Tanaka，左右滑切歌与抽屉手势冲突，抽屉手势已关）
+    Box(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(
+            Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 6.dp)
+                .size(40.dp).clip(RoundedCornerShape(50))
+                .background(skin.bg2.copy(alpha = 0.85f))
+                .clickable { scope.launch { drawer.open() } },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            repeat(3) {
+                Box(Modifier.width(18.dp).height(2.dp).background(skin.text0, RoundedCornerShape(1.dp)))
+                if (it < 2) Spacer(Modifier.height(4.dp))
             }
         }
     }
@@ -698,7 +715,7 @@ private fun TopBar(vm: AppViewModel) {
             .fillMaxWidth()
             .height(52.dp)
             .background(s.bg1)
-            .padding(horizontal = 14.dp),
+             .padding(start = 58.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 第③点：左上角的三根横线与返回箭头都删掉了。

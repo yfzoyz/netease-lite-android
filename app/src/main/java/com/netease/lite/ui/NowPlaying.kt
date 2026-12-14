@@ -197,7 +197,19 @@ fun NowPlayingPage(vm: AppViewModel) {
                 // 2026-12-12 Tanaka「图片放中间上下渐变」: 封面不再贴顶，
                 // 顶栏下方留 84dp 再开始放图（对照官方：图顶在顶栏下面、
                 // 图底在六成处），上沿也从底色溶进来，不再是硬切的图片顶边。
-                Box(Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxWidth().padding(top = 84.dp).height(coverH)
+                        .pointerInput(Unit) {
+                            var total = 0f
+                            androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                onDragStart = { total = 0f },
+                                onDragEnd = {
+                                    if (total < -80f) vm.next() else if (total > 80f) vm.previous()
+                                },
+                            ) { _, drag -> total += drag }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
                     val angle = remember { androidx.compose.animation.core.Animatable(0f) }
                     LaunchedEffect(isPlaying) {
                         if (isPlaying) {
@@ -260,7 +272,7 @@ fun NowPlayingPage(vm: AppViewModel) {
 
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // -------------------------------------------------- 顶部
-            Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+            Box(Modifier.fillMaxWidth().padding(start = 52.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)) {
                 IconButton(Icons.ChevronDown, Color.White, { vm.goBack() })
                 if (inLyrics) {
                     // 歌词态顶部居中歌名 + 歌手（封面态它们在下方大字区，不重复）。
