@@ -515,7 +515,7 @@ countOffsetX = 17.5.dp,
                         
                         countOffsetY = 7.dp,
                     )
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(8.dp))
                     SocialIcon(
                         Icons.Comment,
                         Color.White.copy(alpha = 0.9f),
@@ -580,7 +580,7 @@ countOffsetX = 17.5.dp,
                         
                         countOffsetY = 7.dp,
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(4.dp))
                     SocialIcon(
                         Icons.Comment,
                         Color.White.copy(alpha = 0.9f),
