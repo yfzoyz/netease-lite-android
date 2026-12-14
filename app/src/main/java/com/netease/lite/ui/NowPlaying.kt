@@ -535,8 +535,8 @@ countOffsetX = 17.5.dp,
                         
                     )
                     // ⋯ 菜单在评论右边 (Tanaka 2026-12-15); 评论盒右边有空位,
-                    // 占位 28dp, 收藏/评论/三粒点图标中心等距收窄。
-                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+                    // 占位 18dp, 收藏/评论往三粒点靠一点。
+                    Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) {
                         IconButton(Icons.More, Color.White, { menuOpen = true })
                     }
                 }
@@ -605,8 +605,8 @@ countOffsetX = 17.5.dp,
                         
                     )
                     // ⋯ 菜单在评论右边 (Tanaka 2026-12-15); 评论盒右边有空位,
-                    // 占位 28dp, 收藏/评论/三粒点图标中心等距收窄。
-                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+                    // 占位 18dp, 收藏/评论往三粒点靠一点。
+                    Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) {
                         IconButton(Icons.More, Color.White, { menuOpen = true })
                     }
                 }
