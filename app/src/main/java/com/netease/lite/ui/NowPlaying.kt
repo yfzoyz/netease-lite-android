@@ -350,8 +350,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 onDragEnd = {
                                     val t = swipeX.value
                                     scope.launch {
-                                        if (t < -90f) { swipeX.animateTo(-900f, androidx.compose.animation.core.tween(180)); vm.next(); swipeX.snapTo(900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(220)) }
-                                        else if (t > 90f) { swipeX.animateTo(900f, androidx.compose.animation.core.tween(180)); vm.previous(); swipeX.snapTo(-900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(220)) }
+                                        if (t < -90f) { swipeX.animateTo(-900f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.DecelerateEasing)); vm.next(); swipeX.snapTo(900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.DecelerateEasing)) }
+                                        else if (t > 90f) { swipeX.animateTo(900f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.DecelerateEasing)); vm.previous(); swipeX.snapTo(-900f); swipeX.animateTo(0f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.DecelerateEasing)) }
                                         else swipeX.animateTo(0f, androidx.compose.animation.core.tween(180))
                                     }
                                 },
