@@ -368,8 +368,8 @@ fun AliasMarquee(
             }
             .basicMarquee(
                 iterations = Int.MAX_VALUE,
-                repeatDelayMillis = 1200,
-                initialDelayMillis = 800,
+                repeatDelayMillis = 3000,
+                initialDelayMillis = 1500,
                 spacing = MarqueeSpacing(28.dp),
             ),
     )
@@ -428,8 +428,8 @@ fun NameMarquee(
             }
             .basicMarquee(
                 iterations = Int.MAX_VALUE,
-                repeatDelayMillis = 1200,
-                initialDelayMillis = 800,
+                repeatDelayMillis = 3000,
+                initialDelayMillis = 1500,
                 spacing = MarqueeSpacing(28.dp),
             ),
     )
