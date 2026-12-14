@@ -94,7 +94,7 @@ class PlaybackService : MediaSessionService() {
                             val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
                             conn.setRequestProperty("User-Agent", "Mozilla/5.0")
                             val bmp = android.graphics.BitmapFactory.decodeStream(conn.inputStream)
-                            if (bmp != null) f.set(bmp) else f.setException(java.io.IOException("decode"))
+                            if (bmp != null) { SessionUiState.coverBitmap = bmp; f.set(bmp) } else f.setException(java.io.IOException("decode"))
                         } catch (e: Exception) { f.setException(e) }
                     }.start()
                     return f

@@ -6,6 +6,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import com.google.common.collect.ImmutableList
@@ -58,6 +59,16 @@ import com.netease.lite.R
  */
 @UnstableApi
 class FixedNotificationProvider(context: Context) : DefaultMediaNotificationProvider(context) {
+    override fun createNotification(
+        mediaSession: MediaSession,
+        customLayout: ImmutableList<CommandButton>,
+        actionFactory: MediaNotification.ActionFactory,
+        onNotificationChangedCallback: MediaNotification.Provider.Callback,
+    ): androidx.core.app.NotificationCompat.Builder {
+        val b = super.createNotification(mediaSession, customLayout, actionFactory, onNotificationChangedCallback)
+        SessionUiState.coverBitmap?.let { b.setLargeIcon(it) }
+        return b
+    }
 
     override fun getMediaButtons(
         session: MediaSession,

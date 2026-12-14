@@ -22,6 +22,7 @@ package com.netease.lite.play
  */
 object SessionUiState {
 
+    @Volatile var coverBitmap: android.graphics.Bitmap? = null
     @Volatile
     var liked: Boolean = false
         private set
