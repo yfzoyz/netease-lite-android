@@ -399,7 +399,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-countOffsetX = 21.dp,
+countOffsetX = 18.dp,
+                        iconSize = 20.dp,
                     )
                     Spacer(Modifier.width(14.dp))
                     SocialIcon(
@@ -460,7 +461,8 @@ countOffsetX = 21.dp,
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-countOffsetX = 21.dp,
+countOffsetX = 18.dp,
+                        iconSize = 20.dp,
                     )
                     Spacer(Modifier.width(10.dp))
                     SocialIcon(
@@ -1054,6 +1056,7 @@ private fun SocialIcon(
     countOffsetX: androidx.compose.ui.unit.Dp = 17.dp,
     bite: Boolean = true,
     biteRadius: androidx.compose.ui.unit.Dp = 7.5.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
     countOffsetY: androidx.compose.ui.unit.Dp = 5.dp,
 ) {
     // 2026-12-12 Tanaka 对照官方截图定：数字小字叠在图标右上角，
@@ -1067,7 +1070,7 @@ private fun SocialIcon(
     ) {
         Icon(
             icon, null, tint = tint,
-            modifier = Modifier.size(24.dp).align(Alignment.CenterStart)
+            modifier = Modifier.size(iconSize).align(Alignment.CenterStart)
                 // 苹果标式咬口（2026-12-12 Tanaka 对照官方）：有数字时
                 // 在图标右上角咬一个圆缺口，数字坐在缺口里。
                 .then(
