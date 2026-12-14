@@ -1089,8 +1089,8 @@ private fun SocialIcon(
                                     color = Color.Black,
                                     radius = biteRadius.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
-                                        size.width - 4.dp.toPx(),
-                                        1.dp.toPx(),
+                                        size.width - 6.dp.toPx(),
+                                        4.dp.toPx(),
                                     ),
                                     blendMode = BlendMode.Clear,
                                 )
