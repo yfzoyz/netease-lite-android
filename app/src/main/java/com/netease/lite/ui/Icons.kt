@@ -232,7 +232,7 @@ object Icons {
     // 汉堡：桌面版没有这个图标（它的侧栏永远摊在左边），手机端要靠它把抽屉叫出来。
     val Menu = icon("menu", "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z")
     /** 队列：官方摆法，左上小三角 + 右边横线 + 下面两条长线。 */
-    val Queue = icon("queue", "M3 4.5l6 3-6 3zM12 6.5h9v2h-9zM3 12.5h18v2H3zM3 18.5h18v2H3z")
+    val Queue = icon("queue", "M3 4.2l6.5 3.3L3 10.8zM12 6.2h9v2.6h-9zM3 12.2h18v2.6H3zM3 18.2h18v2.6H3z")
     // 「最近播放」原来错用了 Comment（对话气泡）—— 侧栏里那个气泡图标怎么看都是
     // 「评论」，与桌面版的时钟箭头不是一回事。路径是 Material 的 history。
     val History = icon("history", "M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 117 7 6.9 6.9 0 01-4.9-2.05l-1.42 1.42A9 9 0 1013 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z")
