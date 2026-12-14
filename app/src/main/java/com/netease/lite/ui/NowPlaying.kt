@@ -219,6 +219,12 @@ fun NowPlayingPage(vm: AppViewModel) {
                     val disc = LocalConfiguration.current.screenWidthDp.dp * 0.76f
                     Box(Modifier.size(disc * 1.08f), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.10f)))
+                    val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+                    listOf(swPx, -swPx).forEach { off ->
+                        Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value + off }.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
+                            if (!song.cover.isNullOrEmpty()) AsyncImage(model = remember(ctx, song.cover) { ImageRequest.Builder(ctx).data(sizedCoverUrl(song.cover, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.62f).clip(androidx.compose.foundation.shape.CircleShape))
+                        }
+                    }
                     Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
                         Box(
                             Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape)
