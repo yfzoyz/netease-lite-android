@@ -447,7 +447,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         NameMarquee(
                             song.name,
                             color = Color.White,
-                            fontSize = 20.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.combinedClickable(
                                 onClick = {},
@@ -486,7 +486,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                             Text(
                                 song.artistText,
                                 color = Color.White.copy(alpha = 0.78f),
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false).then(
