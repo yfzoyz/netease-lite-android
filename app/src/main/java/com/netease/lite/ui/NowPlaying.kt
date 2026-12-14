@@ -229,18 +229,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                             Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f)))).border(1.dp, Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape))
                             val nc = ns?.cover
                             if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape))
-                            androidx.compose.foundation.Canvas(Modifier.size(disc)) {
-                                val r = size.width / 2f
-                                drawCircle(Color(0xFF1A1A1A), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
-                                listOf(0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f,0.62f).forEach { f ->
-                                    drawCircle(Color(0xFF232323), r * f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
-                                }
-                                drawCircle(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.20f))), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
-                                // 内外圈深黑边 + 外圈底部渐变 (Tanaka 对照官方特写)
-                                drawCircle(Color.Black.copy(alpha = 0.9f), r * 0.952f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.022f))
-                                drawCircle(Color.Black.copy(alpha = 0.85f), r * 0.588f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.032f))
-                                drawCircle(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.28f))), r * 0.93f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.05f))
-                            }
+                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_ring), contentDescription = null, modifier = Modifier.size(disc))
                         }
                     }
                     Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
@@ -256,24 +245,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                     .graphicsLayer { rotationZ = angle.value },
                             )
                         }
-                        androidx.compose.foundation.Canvas(Modifier.size(disc)) {
-                            val r = size.width / 2f
-                            // 黑胶环: 外径0.963/内孔0.566 (官方 g_o.webp 实测)
-                            drawCircle(Color(0xFF1A1A1A), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
-                            listOf(0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f,0.62f).forEach { f ->
-                                drawCircle(Color(0xFF232323), r * f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
-                            }
-                            // 上下白高光固定不转
-                            drawCircle(
-                                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.20f))),
-                                r * 0.765f, center,
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f),
-                            )
-                            // 内外圈深黑边 + 外圈底部渐变 (Tanaka 对照官方特写)
-                            drawCircle(Color.Black.copy(alpha = 0.9f), r * 0.952f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.022f))
-                            drawCircle(Color.Black.copy(alpha = 0.85f), r * 0.588f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.032f))
-                            drawCircle(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.28f))), r * 0.93f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.05f))
-                        }
+                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_ring), contentDescription = null, modifier = Modifier.size(disc))
                         }
 
                         // 唱臂: 官方参数 (PlayerVinylViewHolder + fl.a + gdy.webp 实测)
@@ -283,39 +255,16 @@ fun NowPlayingPage(vm: AppViewModel) {
                             animationSpec = androidx.compose.animation.core.tween(300),
                             label = "needle",
                         )
-                        androidx.compose.foundation.Canvas(
-                            Modifier.align(Alignment.TopCenter).offset(y = (-disc * 0.267f))
+                        androidx.compose.foundation.Image(
+                            androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_needle),
+                            contentDescription = null,
+                            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-disc * 0.267f))
                                 .size(disc * 0.571f, disc * 0.512f)
                                 .graphicsLayer {
                                     rotationZ = needleAngle
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.12f)
                                 },
-                        ) {
-                            val w = size.width; val h = size.height
-                            val pivot = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.101f)
-                            // 臂身中心线 (gdy.webp 528x474 实测坐标换算)
-                            val path = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(w * 0.498f, h * 0.10f)
-                                cubicTo(w * 0.50f, h * 0.30f, w * 0.545f, h * 0.44f, w * 0.62f, h * 0.60f)
-                                cubicTo(w * 0.68f, h * 0.72f, w * 0.76f, h * 0.80f, w * 0.845f, h * 0.845f)
-                            }
-                            drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.024f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                            // 支点: 黑外圈+白内圈+灰芯
-                            drawCircle(Color.Black.copy(alpha = 0.35f), w * 0.048f, pivot)
-                            drawCircle(Color.White, w * 0.034f, pivot)
-                            drawCircle(Color(0xFFBDBDBD), w * 0.015f, pivot)
-                            // 唱头: 斜置白圆角矩形+两道灰线
-                            withTransform({ rotate(40f, androidx.compose.ui.geometry.Offset(w * 0.90f, h * 0.90f)) }) {
-                                drawRoundRect(
-                                    Color.White,
-                                    topLeft = androidx.compose.ui.geometry.Offset(w * 0.835f, h * 0.862f),
-                                    size = androidx.compose.ui.geometry.Size(w * 0.16f, h * 0.09f),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.015f, w * 0.015f),
-                                )
-                                drawLine(Color(0xFF9E9E9E), androidx.compose.ui.geometry.Offset(w * 0.875f, h * 0.885f), androidx.compose.ui.geometry.Offset(w * 0.93f, h * 0.885f), strokeWidth = w * 0.008f)
-                                drawLine(Color(0xFF9E9E9E), androidx.compose.ui.geometry.Offset(w * 0.875f, h * 0.915f), androidx.compose.ui.geometry.Offset(w * 0.93f, h * 0.915f), strokeWidth = w * 0.008f)
-                            }
-                        }
+                        )
                     }
                 }
             } else {
