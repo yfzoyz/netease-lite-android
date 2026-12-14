@@ -399,7 +399,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-countOffsetX = 19.dp,
+countOffsetX = 17.dp,
                         biteRadius = 7.dp,
                         
                         countOffsetY = 5.dp,
@@ -464,7 +464,7 @@ countOffsetX = 19.dp,
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-countOffsetX = 19.dp,
+countOffsetX = 17.dp,
                         biteRadius = 7.dp,
                         
                         countOffsetY = 5.dp,
