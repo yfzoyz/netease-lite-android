@@ -210,7 +210,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                     contentAlignment = Alignment.Center,
                 ) {
                     val angle = remember { androidx.compose.animation.core.Animatable(0f) }
-                    LaunchedEffect(isPlaying, swipeX.value == 0f) {
+                    LaunchedEffect(song.id) { angle.snapTo(0f) }
+                    LaunchedEffect(song.id, isPlaying, swipeX.value == 0f) {
                         if (isPlaying && swipeX.value == 0f) {
                             while (true) {
                                 angle.animateTo(angle.value + 360f, androidx.compose.animation.core.tween(20000, easing = androidx.compose.animation.core.LinearEasing))
@@ -224,9 +225,18 @@ fun NowPlayingPage(vm: AppViewModel) {
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
                     val qi = vm.player.queueIndex; val qq = vm.player.queue
                     listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
-                        Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value + off }.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = swipeX.value + off }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f)))).border(1.dp, Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape))
                             val nc = ns?.cover
                             if (!nc.isNullOrEmpty()) AsyncImage(model = remember(ctx, nc) { ImageRequest.Builder(ctx).data(sizedCoverUrl(nc, 400.dp)).crossfade(true).build() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(disc * 0.63f).clip(androidx.compose.foundation.shape.CircleShape))
+                            androidx.compose.foundation.Canvas(Modifier.size(disc)) {
+                                val r = size.width / 2f
+                                drawCircle(Color(0xFF111111), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
+                                listOf(0.95f,0.92f,0.89f,0.86f,0.83f,0.80f,0.77f,0.74f,0.71f,0.68f,0.65f,0.62f).forEach { f ->
+                                    drawCircle(Color(0xFF232323), r * f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
+                                }
+                                drawCircle(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.12f))), r * 0.765f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.397f))
+                            }
                         }
                     }
                     Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
