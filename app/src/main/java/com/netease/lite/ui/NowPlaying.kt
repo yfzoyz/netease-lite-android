@@ -1,5 +1,6 @@
 package com.netease.lite.ui
 
+import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
@@ -824,9 +825,9 @@ private fun pickOfficialSwatchColor(palette: androidx.palette.graphics.Palette):
     fun similarPopulation(target: androidx.palette.graphics.Palette.Swatch): Int =
         swatches.filter { sw ->
             sw != null &&
-                inCircularRange(kotlin.math.roundToInt(target.hsl[0]), kotlin.math.roundToInt(sw.hsl[0]), 360, 10) &&
-                inCircularRange(kotlin.math.roundToInt(target.hsl[1] * 100), kotlin.math.roundToInt(sw.hsl[1] * 100), 100, 40) &&
-                inCircularRange(kotlin.math.roundToInt(target.hsl[2] * 100), kotlin.math.roundToInt(sw.hsl[2] * 100), 100, 30)
+                inCircularRange(roundToInt(target.hsl[0]), roundToInt(sw.hsl[0]), 360, 10) &&
+                inCircularRange(roundToInt(target.hsl[1] * 100), roundToInt(sw.hsl[1] * 100), 100, 40) &&
+                inCircularRange(roundToInt(target.hsl[2] * 100), roundToInt(sw.hsl[2] * 100), 100, 30)
         }.sumOf { it.population }
     fun valid(s: Float, l: Float): Boolean =
         if (l in 0.1f..0.85f && s > 0.05f) true
@@ -883,7 +884,7 @@ private fun adjustOfficialSaturation(color: Int): FloatArray {
     val hsl = FloatArray(3)
     androidx.core.graphics.ColorUtils.colorToHSL(color, hsl)
     val l = hsl[2]
-    val li = kotlin.math.roundToInt(l * 100)
+    val li = roundToInt(l * 100)
     hsl[1] = when {
         li in 1 until 5 -> hsl[1] / ((kotlin.math.abs(1f - l) / l) * 0.5f)
         li in 5 until 15 -> hsl[1] / (((kotlin.math.abs(0.5f - l) * 100f) * kotlin.math.abs(0.5f - l) * 100f / 800f) - l)
@@ -898,7 +899,7 @@ private fun adjustOfficialSaturation(color: Int): FloatArray {
 
 /** utils/am.d: 由主色 HSL 生成顶部/底部渐变色 (只改明度)。 */
 private fun officialGradientColors(hsl: FloatArray): Pair<Color, Color> {
-    val li = kotlin.math.roundToInt(hsl[2] * 100)
+    val li = roundToInt(hsl[2] * 100)
     val topL: Float
     val bottomL: Float
     when {
