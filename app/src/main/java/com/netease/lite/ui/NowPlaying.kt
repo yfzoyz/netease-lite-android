@@ -271,7 +271,7 @@ fun NowPlayingPage(vm: AppViewModel) {
 
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // -------------------------------------------------- 顶部
-            Box(Modifier.fillMaxWidth().padding(start = 52.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
                 IconButton(Icons.ChevronDown, Color.White, { vm.goBack() })
                 if (inLyrics) {
                     // 歌词态顶部居中歌名 + 歌手（封面态它们在下方大字区，不重复）。
