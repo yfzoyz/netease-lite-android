@@ -208,8 +208,8 @@ fun NowPlayingPage(vm: AppViewModel) {
                     contentAlignment = Alignment.Center,
                 ) {
                     val angle = remember { androidx.compose.animation.core.Animatable(0f) }
-                    LaunchedEffect(isPlaying) {
-                        if (isPlaying) {
+                    LaunchedEffect(isPlaying, swipeX.value == 0f) {
+                        if (isPlaying && swipeX.value == 0f) {
                             while (true) {
                                 angle.animateTo(angle.value + 360f, androidx.compose.animation.core.tween(20000, easing = androidx.compose.animation.core.LinearEasing))
                                 angle.snapTo(angle.value % 360f)
@@ -257,7 +257,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                             label = "needle",
                         )
                         androidx.compose.foundation.Canvas(
-                            Modifier.align(Alignment.TopCenter).offset(x = disc * 0.10f, y = (-disc * 0.26f))
+                            Modifier.align(Alignment.TopCenter).offset(x = disc * 0.10f, y = (-disc * 0.21f))
                                 .size(disc * 0.50f, disc * 0.50f)
                                 .graphicsLayer {
                                     rotationZ = needleAngle
