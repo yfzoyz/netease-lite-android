@@ -399,8 +399,9 @@ fun NowPlayingPage(vm: AppViewModel) {
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-countOffsetX = 18.dp,
-                        iconSize = 20.dp,
+countOffsetX = 21.dp,
+                        biteRadius = 5.5.dp,
+                        countOffsetY = 9.dp,
                     )
                     Spacer(Modifier.width(14.dp))
                     SocialIcon(
@@ -409,6 +410,7 @@ countOffsetX = 18.dp,
                         socialCount(vm.songCommentCount),
                         { vm.go(Route.Comments("song", song.id, song.name)) },
                         "评论",
+                        biteRadius = 5.5.dp,
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -461,8 +463,9 @@ countOffsetX = 18.dp,
                         vm.songLikedDesc.ifEmpty { socialCount(vm.songLikedCount) },
                         { vm.toggleLike(song) },
                         "喜欢",
-countOffsetX = 18.dp,
-                        iconSize = 20.dp,
+countOffsetX = 21.dp,
+                        biteRadius = 5.5.dp,
+                        countOffsetY = 9.dp,
                     )
                     Spacer(Modifier.width(10.dp))
                     SocialIcon(
@@ -471,6 +474,7 @@ countOffsetX = 18.dp,
                         socialCount(vm.songCommentCount),
                         { vm.go(Route.Comments("song", song.id, song.name)) },
                         "评论",
+                        biteRadius = 5.5.dp,
                     )
                 }
             }
@@ -1057,7 +1061,7 @@ private fun SocialIcon(
     bite: Boolean = true,
     biteRadius: androidx.compose.ui.unit.Dp = 7.5.dp,
     iconSize: androidx.compose.ui.unit.Dp = 24.dp,
-    countOffsetY: androidx.compose.ui.unit.Dp = 5.dp,
+    countOffsetY: androidx.compose.ui.unit.Dp = 9.dp,
 ) {
     // 2026-12-12 Tanaka 对照官方截图定：数字小字叠在图标右上角，
     // 压住图标一角（官方 34w+ / 999+ 就是这么叠的），不套椭圆底。
