@@ -220,7 +220,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                     }
                     val disc = LocalConfiguration.current.screenWidthDp.dp * 0.78f // 官方 fl.B: 唱片直径=屏宽78%
                     Box(Modifier.size(disc * 1.08f), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(disc).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.radialGradient(listOf(Color(0xFF5C5C5C), Color(0xFF3A3A3A)))).border(disc * 0.018f, Color.White.copy(alpha = 0.85f), androidx.compose.foundation.shape.CircleShape))
+                    Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f)))).border(1.dp, Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape)) // 底片磨砂透明 (Tanaka 2026-12-15 对照官方截图)
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
                     val qi = vm.player.queueIndex; val qq = vm.player.queue
                     listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
