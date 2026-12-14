@@ -221,7 +221,6 @@ fun NowPlayingPage(vm: AppViewModel) {
                     }
                     val disc = LocalConfiguration.current.screenWidthDp.dp * 0.78f // 官方 fl.B: 唱片直径=屏宽78%
                     Box(Modifier.size(disc * 1.08f), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f)))).border(1.dp, Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape)) // 底片磨砂透明 (Tanaka 2026-12-15 对照官方截图)
                     val swPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
                     val qi = vm.player.queueIndex; val qq = vm.player.queue
                     listOf(swPx to qq.getOrNull(qi + 1), -swPx to qq.getOrNull(qi - 1)).forEach { (off, ns) ->
@@ -232,7 +231,9 @@ fun NowPlayingPage(vm: AppViewModel) {
                             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.netease.lite.R.drawable.vinyl_ring), contentDescription = null, modifier = Modifier.size(disc))
                         }
                     }
-                    Box(Modifier.size(disc).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(disc * 1.08f).graphicsLayer { translationX = swipeX.value }, contentAlignment = Alignment.Center) {
+                        // 底片磨砂透明, 跟唱片一起滑 (Tanaka 2026-12-15: 滑动时不要留一个透明底在中间)
+                        Box(Modifier.size(disc * 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f)))).border(1.dp, Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape))
                         // 官方: 封面转, 黑胶环不转 (smallAlbumDisc 是 stableView 反向抵消)
                         if (!song.cover.isNullOrEmpty()) {
                             AsyncImage(
