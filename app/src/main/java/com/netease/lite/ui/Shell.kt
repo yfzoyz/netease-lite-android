@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -1300,10 +1301,30 @@ fun MiniPlayer(vm: AppViewModel) {
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Cover(song.cover, 42.dp, s.radii.baseDp.coerceAtMost(8.dp))
+            // 黑胶碟：圆形封面播放时旋转，中心小孔（2026-12-14 Tanaka）。
+            val angle = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(vm.player.isPlaying) {
+                if (vm.player.isPlaying) {
+                    while (true) {
+                        angle.animateTo(angle.value + 360f, tween(12000, easing = LinearEasing))
+                        angle.snapTo(angle.value % 360f)
+                    }
+                }
+            }
+            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape)
+                        .background(Color.Black)
+                        .graphicsLayer { rotationZ = angle.value },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Cover(song.cover, 30.dp, 15.dp)
+                }
+                Box(Modifier.size(6.dp).clip(CircleShape).background(s.bg1))
+            }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(song.name, color = s.text0, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                NameMarquee(song.name, s.text0, 13.5.sp)
                 Spacer(Modifier.height(2.dp))
                 Text(song.artistText, color = s.text3, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
