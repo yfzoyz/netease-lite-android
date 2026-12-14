@@ -257,7 +257,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                             label = "needle",
                         )
                         androidx.compose.foundation.Canvas(
-                            Modifier.align(Alignment.TopCenter).offset(x = disc * 0.10f, y = (-disc * 0.21f))
+                            Modifier.align(Alignment.TopCenter).offset(x = disc * 0.10f, y = (-disc * 0.11f))
                                 .size(disc * 0.50f, disc * 0.50f)
                                 .graphicsLayer {
                                     rotationZ = needleAngle
