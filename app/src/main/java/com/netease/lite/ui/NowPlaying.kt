@@ -1089,7 +1089,7 @@ private fun SocialIcon(
                                     color = Color.Black,
                                     topLeft = androidx.compose.ui.geometry.Offset(
                                         size.width - 8.dp.toPx(),
-                                        -1.dp.toPx(),
+                                        1.dp.toPx(),
                                     ),
                                     size = androidx.compose.ui.geometry.Size(
                                         20.dp.toPx(),
