@@ -71,6 +71,7 @@ class FixedNotificationProvider(private val context: Context) : MediaNotificatio
         val rebuilt = androidx.core.app.NotificationCompat.Builder(context, n.notification).setLargeIcon(bmp).build()
         return MediaNotification(n.notificationId, rebuilt)
     }
+    override fun getNotificationChannelInfo() = delegate.notificationChannelInfo
     override fun handleCustomCommand(session: MediaSession, action: String, extras: Bundle) =
         delegate.handleCustomCommand(session, action, extras)
     fun getMediaButtons(
