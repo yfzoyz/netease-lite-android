@@ -80,6 +80,10 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, player)
             .setCallback(SessionCallback())
             .setBitmapLoader(androidx.media3.session.CacheBitmapLoader(object : androidx.media3.session.BitmapLoader {
+                override fun loadBitmapFromMetadata(metadata: MediaMetadata): com.google.common.util.concurrent.ListenableFuture<android.graphics.Bitmap>? {
+                    metadata.artworkData?.let { return decodeBitmap(it) }
+                    return metadata.artworkUri?.let { loadBitmap(it) }
+                }
                 override fun decodeBitmap(data: ByteArray) = com.google.common.util.concurrent.Futures.immediateFuture(android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size))
                 override fun loadBitmap(uri: Uri): com.google.common.util.concurrent.ListenableFuture<android.graphics.Bitmap> {
                     val f = com.google.common.util.concurrent.SettableFuture.create<android.graphics.Bitmap>()
