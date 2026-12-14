@@ -36,7 +36,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  *   - **不让用户挑下载目录**。桌面版可以指到任意路径；Android 要往任意目录写，
  *     要么申请 MANAGE_EXTERNAL_STORAGE（应用商店直接拒），要么每次走 SAF 弹目录
- *     选择。所以统一落到公共音乐目录 `Music/网易云音乐 Lite/`：API 29+ 走
+ *     选择。所以统一落到公共音乐目录 `Music/网抑云音乐 Lite/`：API 29+ 走
  *     MediaStore（系统音乐库能直接扫到），更低版本自己建文件。用户拿数据线或
  *     任何文件管理器都看得见。
  *   - **不给用户挑目录之外的另一件事：断点续传**（m00001 第①点改了口径）。
@@ -67,7 +67,7 @@ class Downloader(
      * @param organize `none` 平铺 / `artist` 按歌手 / `album` 按专辑
      * @param template 文件名模板，占位符见 [applyTemplate]
      * @param baseDir 下载基目录（相对内部存储根的路径，任意层级，例如
-     *   `Music/网易云/我的歌`）。首段只能落在 [PUBLIC_ROOTS] 那六个里 ——
+     *   `Music/网抑云/我的歌`）。首段只能落在 [PUBLIC_ROOTS] 那六个里 ——
      *   音频表的 `RELATIVE_PATH` 只认它们，系统里的 `Download/`、`Documents/`
      *   反而会被顶回来（详见 [PUBLIC_ROOTS] 的注释）。
      * @param treeUri 用户用 SAF 选中的目录树（`content://…`）。**非空时优先于
@@ -96,7 +96,7 @@ class Downloader(
         val state: State = State.QUEUED,
         val received: Long = 0L,
         val total: Long = 0L,
-        /** 人能读的落盘位置，例如 `Music/网易云音乐 Lite/歌手 - 歌名.mp3`。 */
+        /** 人能读的落盘位置，例如 `Music/网抑云音乐 Lite/歌手 - 歌名.mp3`。 */
         val file: String = "",
         /** 真正的地址：API 29+ 是 content URI，更低版本是 file:// 绝对路径。 */
         val uri: String = "",
@@ -344,7 +344,7 @@ class Downloader(
                     "需要会员或付费，无法下载 —— 可在 设置 →「会员曲目换源播放」里打开换源"
                 vipDenied -> "需要会员或付费，换源也没找到这首歌的可用音频$tail"
                 !lastMsg.contains("已下架") && Unblock.enabled ->
-                    "换源也没找到可用的音频$tail，网易这边同样没有直链（可能已下架或仅限会员）"
+                    "换源也没找到可用的音频$tail，网抑云这边同样没有直链（可能已下架或仅限会员）"
                 else -> lastMsg.ifEmpty { "下载失败" }
             }
             update(task.key) { it.copy(state = State.ERROR, error = msg) }
@@ -385,7 +385,7 @@ class Downloader(
         ) + ext
 
         // COMM 内容只算一次：头部 ID3v2.3 与尾部 ID3v1 共用同一份 base64。
-        // 换源拿不到网易的 md5 时 commOf 会用 id+br+duration 的 md5 占位。
+        // 换源拿不到网抑云的 md5 时 commOf 会用 id+br+duration 的 md5 占位。
         val commInfo = if (s.type == "flac") null else runCatching {
             commOf(task, discNo, s.br, discText = discText, md5 = s.md5, gain = s.gain)
         }.getOrNull()
@@ -397,7 +397,7 @@ class Downloader(
         //   - MediaStore 的输出流只有「截断重写」和「追加」两种模式，拿不到
         //     「现在写了多少」，而续传必须精确知道断点；
         //   - SAF 的 DocumentFile 没有随机写，不同 provider 的追加行为也不一致；
-        //   - 半截文件留在公共音乐目录里会被系统媒体库扫到，用户在「网易云音乐
+        //   - 半截文件留在公共音乐目录里会被系统媒体库扫到，用户在「网抑云音乐
         //     Lite」文件夹里会看到一首打不开的歌 —— 这正是用户报的「出现两个文件」。
         // 私有目录里的 .part 对媒体库与第三方播放器都不可见，下完才一次性复制进
         // 目标位置，所以用户永远只会看到**一个**完整文件。
@@ -841,7 +841,7 @@ class Downloader(
     /**
      * 落盘的抽象：两条路径（MediaStore / 直接建文件）在这里合流。
      *
-     * @param relative 相对公共音乐目录的路径，例如 `网易云音乐 Lite/歌手/歌手 - 歌名.mp3`
+     * @param relative 相对公共音乐目录的路径，例如 `网抑云音乐 Lite/歌手/歌手 - 歌名.mp3`
      * @param commit 字节全部写完之后再执行的收尾动作；为 null 表示无需收尾。
      *   目前只有 MediaStore 那条路用得上（见 [openSink] 里的 `IS_PENDING`）。
      */
@@ -1197,7 +1197,7 @@ class Downloader(
 
     companion object {
         /** 默认基目录。与桌面版 `download.js` 的「默认是系统的音乐文件夹」同义。 */
-        const val DEFAULT_BASE_DIR = "Music/网易云音乐 Lite"
+        const val DEFAULT_BASE_DIR = "Music/网抑云音乐 Lite"
 
         /** 默认命名格式。用户 m03577 第②点改的，桌面版必须同步。 */
         const val DEFAULT_TEMPLATE = "{歌手名} - {歌曲名}"

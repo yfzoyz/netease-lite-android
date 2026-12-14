@@ -103,7 +103,7 @@ jobs:
         run: |
           TAG="v${{ steps.apk.outputs.version }}"
           gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
-            --title "网易云音乐 Lite ${{ steps.apk.outputs.version }}" \
+            --title "网抑云音乐 Lite ${{ steps.apk.outputs.version }}" \
             --notes "$(git log -1 --pretty=%B)" \
             --target "$GITHUB_SHA" || \
           gh release upload "$TAG" "${{ steps.apk.outputs.name }}" --clobber

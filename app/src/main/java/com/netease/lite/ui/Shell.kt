@@ -153,7 +153,7 @@ fun AppShell(vm: AppViewModel) {
     }
 
     if (!vm.loggedIn && vm.route == Route.Startup) {
-        // 登录页也要让开状态栏，否则「网易云音乐 Lite」那个大标题会压到挖孔里。
+        // 登录页也要让开状态栏，否则「网抑云音乐 Lite」那个大标题会压到挖孔里。
         // 背景必须画在让位后的容器上：只给 content 加背景时，状态栏那条带子是
         // 窗口底色（透明 → 纯黑），全面屏下会看到顶上一条黑边。
         Column(
@@ -1365,7 +1365,7 @@ fun LoginScreen(vm: AppViewModel) {
     var phone by remember { mutableStateOf(TextFieldValue("")) }
     var pwd by remember { mutableStateOf("") }
     // 三条登录方式（用户 m02512 定死，顺序不能变）：
-    //   "web"    —— 验证码登录：后台跑网易云官方登录页，发码走 `dl.reg.163.com` 的
+    //   "web"    —— 验证码登录：后台跑网抑云官方登录页，发码走 `dl.reg.163.com` 的
     //               URS 组件（`/dl/dlzc/yd/*`），服务端给的是 **6 位**验证码；
     //   "backup" —— 备用通道：应用内自己发码（`/weapi/sms/captcha/sent`），**4 位**，
     //               额度小、需要本机最近在浏览器或官方 APP 里登录过一次；
@@ -1762,7 +1762,7 @@ fun LoginScreen(vm: AppViewModel) {
             return@LaunchedEffect
         }
         qr = r
-        // 二维码图片在网易云 CDN 上、带防盗链，所以走我们自己的 client 取字节，
+        // 二维码图片在网抑云 CDN 上、带防盗链，所以走我们自己的 client 取字节，
         // 而不是让 Coil 裸取（会 403）。
         qrImage = runCatching {
             Endpoints.imageBytes(r.imageUrl)?.let { b -> BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }
@@ -1856,7 +1856,7 @@ fun LoginScreen(vm: AppViewModel) {
                     .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-            Text("网易云音乐 Lite", color = skin.accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("网抑云音乐 Lite", color = skin.accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text("登录后同步你的歌单与收藏", color = skin.text3, fontSize = 12.5.sp)
             Spacer(Modifier.height(18.dp))
@@ -2023,7 +2023,7 @@ fun LoginScreen(vm: AppViewModel) {
         // 官方页面盖住整屏时的说明条 + 出口。
         //
         // 两种场景共用这一层：
-        //   1) 桥可用、但网易云要人机验证 —— 用户只需拖滑块；
+        //   1) 桥可用、但网抑云要人机验证 —— 用户只需拖滑块；
         //   2) 系统 WebView 太旧（装不了跨域桥）—— 用户要自己在页面上填手机号、
         //      点「获取验证码」、再填码点「登录」。这一步照样走 6 位通道，
         //      登录态由下面的 cookie 轮询自动收。
@@ -2040,9 +2040,9 @@ fun LoginScreen(vm: AppViewModel) {
             ) {
                 Text(
                     when {
-                        manual -> "这台设备的 WebView 版本偏旧，代填不了。下面是网易云官方登录页，直接在上面填手机号、点「获取验证码」、再填码点「登录」就行，拿到的同样是 6 位验证码。"
-                        webFallback -> "网易云这次没直接发短信，要你自己发一条「手机登录」到 1069 0163 331，发完点页面上的「我已发送，登录」即可。"
-                        else -> "网易云要确认是你本人操作，把下面的滑块拖完即可。"
+                        manual -> "这台设备的 WebView 版本偏旧，代填不了。下面是网抑云官方登录页，直接在上面填手机号、点「获取验证码」、再填码点「登录」就行，拿到的同样是 6 位验证码。"
+                        webFallback -> "网抑云这次没直接发短信，要你自己发一条「手机登录」到 1069 0163 331，发完点页面上的「我已发送，登录」即可。"
+                        else -> "网抑云要确认是你本人操作，把下面的滑块拖完即可。"
                     },
                     color = skin.text1,
                     fontSize = 13.sp,
@@ -2082,7 +2082,7 @@ fun LoginScreen(vm: AppViewModel) {
         }
 
         // 第⑥点：安全验证弹窗。
-        // 网易云对「新设备 + 短信验证码」登录会回 -462，要求先把账号级验证过掉；
+        // 网抑云对「新设备 + 短信验证码」登录会回 -462，要求先把账号级验证过掉；
         // 桌面端早就会对关注这类动作弹二维码（`electron/api/endpoints.js` 的
         // `riskQr()`），登录这条路原来只丢一句「需要先完成风控验证」，用户根本
         // 不知道该去哪儿验证 —— 这里把二维码 / H5 链接摆出来，验完自动重登。
@@ -2094,7 +2094,7 @@ fun LoginScreen(vm: AppViewModel) {
                     Column {
                         Text(
                             v.blockText.ifBlank {
-                                "网易云要求先确认是你本人在登录（换手机、换设备时常见）。用当前这台手机打开验证页，或用另一台设备扫下面的二维码，完成后会自动重新登录。"
+                                "网抑云要求先确认是你本人在登录（换手机、换设备时常见）。用当前这台手机打开验证页，或用另一台设备扫下面的二维码，完成后会自动重新登录。"
                             },
                             color = skin.text2,
                             fontSize = 13.sp,

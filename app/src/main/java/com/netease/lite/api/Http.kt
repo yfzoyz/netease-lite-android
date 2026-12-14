@@ -5,7 +5,7 @@ import okhttp3.HttpUrl
 import org.json.JSONObject
 
 /**
- * 网易云 HTTP 层（`netease-lite\electron\api\client.js` 的 Kotlin 移植）。
+ * 网抑云 HTTP 层（`netease-lite\electron\api\client.js` 的 Kotlin 移植）。
  *
  * 两种方言：
  *   - 明文 GET /api/...      只读接口，带 Cookie 就够

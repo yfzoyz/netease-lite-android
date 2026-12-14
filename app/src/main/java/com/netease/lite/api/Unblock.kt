@@ -14,21 +14,21 @@ import java.net.URL
  *
  * ## 这个模块解决的问题
  *
- * 网易官方接口对 `fee=1`（会员专享）曲目，匿名会话一律回 `code=-110`，
+ * 网抑云官方接口对 `fee=1`（会员专享）曲目，匿名会话一律回 `code=-110`，
  * 带上 `os=pc` cookie 也只给 45 秒试听片段。直链签名由服务端下发，
  * 客户端拿不到就没有 —— 这不是客户端能做手脚的地方。
  *
  * ## 所以「解锁 VIP」实际是怎么做的
  *
  * 逆向的那个 APK（包名 `com.raincat.dolby_beta`，杜比大喇叭 4.0.5，Xposed 模块）
- * **并没有破网易的加密**。它把 UnblockNeteaseMusic（`assets/UnblockNeteaseMusic.zip`）
+ * **并没有破网抑云的加密**。它把 UnblockNeteaseMusic（`assets/UnblockNeteaseMusic.zip`）
  * 整个打包进去，用 `src/hook.js` 在 `/api/song/enhance/player/url` 附近挂钩子：
  *
  *  1. 一旦发现 `code != 200` 或响应里带 `freeTrialInfo`（= 只给片段），
  *     就拿「歌名 + 歌手」去别的音源搜同一首歌，取那条音源的直链；
- *  2. 把直链塞回网易那条响应的 `data[0].url` / `br` / `size` / `md5`，
+ *  2. 把直链塞回网抑云那条响应的 `data[0].url` / `br` / `size` / `md5`，
  *     `code` 改 200、`freeTrialInfo` 清空；
- *  3. 播放器以为放的是网易的，其实放的是别家的音频。
+ *  3. 播放器以为放的是网抑云的，其实放的是别家的音频。
  *
  * 也就是说：**这是换源，不是解密**。歌还是那首歌，但音频字节来自第三方。
  *
@@ -38,7 +38,7 @@ import java.net.URL
  * 整体挂掉：站点根 `https://music.gdstudio.xyz/` 还是 200，但 API 子域对任何
  * 请求都回 **HTTP 521**（Cloudflare「Web server is down」，响应体是
  * `error code: 521` 纯文本）。[querySource] 在状态码校验处返回 null，
- * [findReplacement] 返回 null，[maybeReplace] 原样退回网易的 `fee:1` 空 URL
+ * [findReplacement] 返回 null，[maybeReplace] 原样退回网抑云的 `fee:1` 空 URL
  * 结果 —— 用户看到的就是「点了会员曲还是提示需要会员或付费」，而设置里那个
  * 开关明明是开的。电脑端 `electron/api/unblock.js` 是同一份逻辑、同一个域名，
  * 所以两端同时坏。
@@ -54,8 +54,8 @@ import java.net.URL
  *    密匙**不写进仓库、也不打进 APK**，在设置里填一次，见 [apiKey]。按 songId 直接换，不需要搜歌名
  *    比对，天然避开放错歌；它排第一且拿到整首体积就提前收工，所以正常情况下
  *    后面两条公益源根本不会被问到，只在它挂了/没填密匙时兜底。
- *  ②③ Meting 兼容接口（injiahow / qijieya）—— 也是按网易 songId 换，
- *    `type=url` 直接 302 到网易 CDN 的 mp3 直链。同样不需要搜歌名，
+ *  ②③ Meting 兼容接口（injiahow / qijieya）—— 也是按网抑云 songId 换，
+ *    `type=url` 直接 302 到网抑云 CDN 的 mp3 直链。同样不需要搜歌名，
  *    不存在「匹配到翻唱」的风险。
  *
  * ## 为什么不能「谁先回用谁」
@@ -74,7 +74,7 @@ import java.net.URL
  *
  * 后面两条是第三方公益接口，随时可能挂或改协议；自建那条的上游同样是别人的
  * 站。所以整条链路是**尽力而为**：
- * 拿不到就原样返回网易的失败结果，绝不编一个 url 出来。打开开关不会让「本来
+ * 拿不到就原样返回网抑云的失败结果，绝不编一个 url 出来。打开开关不会让「本来
  * 能放的歌」变差，只会让「本来放不了的歌」多几次机会。
  */
 object Unblock {
@@ -250,7 +250,7 @@ object Unblock {
      *
      * 只在三种情况下动手，其余一律原样返回：
      *   - 开关关着（用户没要这个功能）
-     *   - 网易已经给了**整首**（url 有、没有 trial）—— 官方源永远优先，
+     *   - 网抑云已经给了**整首**（url 有、没有 trial）—— 官方源永远优先，
      *     绝不能用第三方音频顶掉能正常播放的歌
      *   - 换源也拿不到（[findReplacement] 返回 null）
      */
@@ -268,8 +268,8 @@ object Unblock {
     /**
      * 给一首拿不到整首的歌找替代直链。
      *
-     * 调用方传进来的应该是**已经失败**的网易结果；这里只负责「再试一次别的路」。
-     * 返回 null = 没能换源，调用方原样返回网易的结果。
+     * 调用方传进来的应该是**已经失败**的网抑云结果；这里只负责「再试一次别的路」。
+     * 返回 null = 没能换源，调用方原样返回网抑云的结果。
      *
      * 顺序是「档位优先、源次之」：先拿最高档把每条源都问一遍，再降一档重来。
      * 这样能尽量给出无损而不是一上来就 320k。
@@ -320,7 +320,7 @@ object Unblock {
                 url = best.url,
                 br = best.br,
                 size = best.size,
-                // 直链变了，网易那个 md5 就作废了 —— 留着会让下载去校验一个对不上的值
+                // 直链变了，网抑云那个 md5 就作废了 —— 留着会让下载去校验一个对不上的值
                 md5 = null,
                 // 容器以实际字节为准（probeSource 验过魔数）
                 type = best.type,
@@ -329,7 +329,7 @@ object Unblock {
                 trial = false,
                 playable = true,
                 code = 200,
-                // 换源标记。界面要能如实告诉用户「这首放的不是网易的音频」，
+                // 换源标记。界面要能如实告诉用户「这首放的不是网抑云的音频」，
                 // 否则出了问题根本查不出来。
                 src = "unblock",
             )
@@ -462,7 +462,7 @@ object Unblock {
     /**
      * 探一下直链是不是真的能下、是不是整首。
      *
-     * 为什么必须探：换源接口给的 url 会重定向到网易 CDN，CDN 对某些区域可能回
+     * 为什么必须探：换源接口给的 url 会重定向到网抑云 CDN，CDN 对某些区域可能回
      * 403、也可能只回一段。只看接口的 `size` 字段会骗人（那是它记账的数字）。
      * 所以拿 Range 要前 8 KB，用 `Content-Range` 里的总长核对。
      *

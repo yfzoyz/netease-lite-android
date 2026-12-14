@@ -52,7 +52,7 @@ internal fun looksLikeMainlandPhone(national: String): Boolean =
     national.length == 11 && national.startsWith("1")
 
 /**
- * 网易云接口一览（`netease-lite\electron\api\endpoints.js` 的 Kotlin 移植）。
+ * 网抑云接口一览（`netease-lite\electron\api\endpoints.js` 的 Kotlin 移植）。
  *
  * 只搬 Android 客户端用得到的那些：浏览、搜索、播放取流、歌词、评论、收藏、
  * 歌单增删、登录。桌面版里的下载队列、本地索引、小窗、皮肤等属于壳层能力，
@@ -100,7 +100,7 @@ object Endpoints {
     /**
      * 取流地址统一补成 https（另一处同样的逻辑在 `model.httpsUrl`）。
      *
-     * 网易云的一部分音频 CDN（`m7xx.music.126.net`）只会回纯 http 地址，而
+     * 网抑云的一部分音频 CDN（`m7xx.music.126.net`）只会回纯 http 地址，而
      * Android 9 起默认禁止明文流量 —— ExoPlayer 报的是
      * `Cleartext HTTP traffic to m701.music.126.net not permitted`，界面上
      * 就成了一按播放就跳到下一首。这些域名的 https 是通的，换掉协议即可。
@@ -117,7 +117,7 @@ object Endpoints {
      *
      * ## 为什么（2026-11 的真实事故）
      *
-     * 网易对会员曲（`fee=1`）在 `/api/song/enhance/player/url` 一族里回的是
+     * 网抑云对会员曲（`fee=1`）在 `/api/song/enhance/player/url` 一族里回的是
      * JSON `"url": null`。而 Android 的 `JSONObject.optString("url")` 遇到 JSON
      * null 返回的是**字面量字符串 `"null"`**，不是空串。于是：
      *
@@ -1286,7 +1286,7 @@ object Endpoints {
             createTime = p.optLong("createTime"),
             level = j.optInt("level", 0),
             listenSongs = j.optInt("listenSongs", 0),
-            // 网易云默认对陌生人隐藏听歌排行，页面据此提示而不是显示空列表
+            // 网抑云默认对陌生人隐藏听歌排行，页面据此提示而不是显示空列表
             recordVisible = j.optBoolean("peopleCanSeeMyPlayRecord", true),
             signedToday = j.optBoolean("pcSign"),
             followed = p.optBoolean("followed"),
@@ -1359,10 +1359,10 @@ object Endpoints {
             get() = when {
                 ok -> "登录成功"
                 code == -1 -> "网络连接失败，请检查网络后重试"
-                // -462 是账号级风控门（新设备登录时网易云回的就是「请确认是否本人账号」）。
+                // -462 是账号级风控门（新设备登录时网抑云回的就是「请确认是否本人账号」）。
                 // 服务端那句话本身没告诉用户下一步怎么做，这里给一句能操作的；
                 // 真正能做的动作由 [verify] 交给界面弹安全验证。
-                code == -462 -> "网易云要求先完成安全验证（请确认是否本人账号）。可以改用密码登录，或过一会儿再试"
+                code == -462 -> "网抑云要求先完成安全验证（请确认是否本人账号）。可以改用密码登录，或过一会儿再试"
                 message.isNotBlank() -> message
                 code == 400 -> "手机号或密码格式不对"
                 code == 502 -> "账号或密码错误"
@@ -1388,7 +1388,7 @@ object Endpoints {
             .put("countrycode", countrycode)
             .put("rememberLogin", "true")
 
-        // 用户 m46693：密码正确也弹「网易云要求先完成安全验证」。实测（探针
+        // 用户 m46693：密码正确也弹「网抑云要求先完成安全验证」。实测（探针
         // `netease-lite\_probe\probe-login-shapes.cjs`、`probe-login-app.cjs`）：
         //   weapi  /login/cellphone    → -462（连不存在的号码也先撞门，是 IP 级）
         //   appapi /api/login/cellphone → 501「账号或密码错误」
@@ -1461,7 +1461,7 @@ object Endpoints {
             // -462 就是风控门，即便这一包没带 verifyToken 也得让界面把话说清楚，
             // 不能退化成一句「请确认是否本人账号」让用户无处下手（m45394）。
             val hint = if (v != null) e.message ?: "需要安全验证" else
-                "网易云要求先做一次安全验证，这次没拿到验证参数，可以改用密码登录再试"
+                "网抑云要求先做一次安全验证，这次没拿到验证参数，可以改用密码登录再试"
             LoginResult(-462, hint, v)
         } else {
             LoginResult(e.code, e.message ?: "登录失败")
@@ -1845,7 +1845,7 @@ object Endpoints {
             return LoginResult(
                 -462,
                 if (v != null) msg.ifBlank { "需要安全验证" }
-                else "网易云要求先做一次安全验证，这次没拿到验证参数，可以改用密码登录再试",
+                else "网抑云要求先做一次安全验证，这次没拿到验证参数，可以改用密码登录再试",
                 v,
             )
         }
@@ -1923,7 +1923,7 @@ data class AlbumPage(val albums: List<Album>, val more: Boolean)
  *
  * 服务端在这个门里会附带 `verifyType / verifyId / verifyToken` 和一组
  * `params.event_id + params.sign`，拿它们去 [Endpoints.riskQr] 换二维码或
- * H5 验证链接。[blockText] 是网易云自己写的那句拦截说明（通常就是
+ * H5 验证链接。[blockText] 是网抑云自己写的那句拦截说明（通常就是
  * 「请确认是否本人账号」），没有就用界面上的默认文案。
  */
 data class RiskVerify(

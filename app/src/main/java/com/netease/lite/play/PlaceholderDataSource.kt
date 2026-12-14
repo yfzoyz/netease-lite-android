@@ -17,7 +17,7 @@ import java.io.IOException
  *
  * ## 为什么要在数据源这一层做
  *
- * 网易云的直链有时效，队列里除正在播的那首以外都只放一个占位地址，等真要播
+ * 网抑云的直链有时效，队列里除正在播的那首以外都只放一个占位地址，等真要播
  * 的时候才去取流。问题是「什么时候要播」有**三条入口**：
  *
  *   1. 界面点一首歌（走 `MediaController`）
@@ -52,7 +52,7 @@ class PlaceholderDataSourceFactory(private val context: Context) : DataSource.Fa
      * 可歌明明在手机上。`DefaultDataSource` 会按 scheme 自动分派（file/content/
      * asset 走本地，http(s) 走网络）。
      *
-     * 网络那一支仍然保留网易云 CDN 需要的两个设置：跨协议重定向（它经常先回
+     * 网络那一支仍然保留网抑云 CDN 需要的两个设置：跨协议重定向（它经常先回
      * 一个 http 的 302 再跳到 https）与超时。
      */
     private val httpFactory = DefaultHttpDataSource.Factory()

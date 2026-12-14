@@ -399,7 +399,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                         } else { swipeX.animateTo(0f, androidx.compose.animation.core.tween(400, easing = ease)); discDragging = false }
                                     }
                                 },
-                            ) { _, drag -> swipeX.trySnapTo(swipeX.value + drag) }
+                            ) { _, drag -> scope.launch { swipeX.snapTo(swipeX.value + drag) } }
                         }.then(
                         if (showLyrics) {
                             Modifier.clickable(

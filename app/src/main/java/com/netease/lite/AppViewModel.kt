@@ -257,7 +257,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 缓存不设上限：一首 Song 只有几百字节，几千首也就几百 KB，而它是这个
      * 页面「第二次打开是瞬时的」的全部前提。
      *
-     * 只增不改：歌名/封面在网易那边基本不会变，真变了下次清索引（[forgetLocal]）
+     * 只增不改：歌名/封面在网抑云那边基本不会变，真变了下次清索引（[forgetLocal]）
      * 会一起清掉。不放进 `mutableStateOf` —— 它不参与任何界面渲染，只做查询。
      */
     private val detailCache = HashMap<Long, Song>()
@@ -2837,15 +2837,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun explain(e: Throwable): String = when {
         e is TransportException -> e.message?.takeIf { it.isNotBlank() } ?: "网络连接失败，请检查网络"
-        e is com.netease.lite.api.ApiException && e.code == 301 -> "请先登录网易云账号"
-        // 用户 m08537 第⑤点：8821 是网易云对该账号**密码登录**的风控限制
+        e is com.netease.lite.api.ApiException && e.code == 301 -> "请先登录网抑云账号"
+        // 用户 m08537 第⑤点：8821 是网抑云对该账号**密码登录**的风控限制
         // （同一个账号输错密码回的是 502「账号或密码错误」，只有密码正确才
         // 回 8821 —— 说明密码没错，是这条路被平台关了）。原样把服务端那句
         // 「请切换其他登录方式或升级新版本再试」丢给用户等于没说：应用里
         // 根本没有「升级新版本」这个动作。这里直接告诉他还能怎么进。
         e is com.netease.lite.api.ApiException && e.code == 8821 ->
-            "网易云已限制这个账号用密码登录。请改用「短信验证码登录」，或在设置里粘贴 Cookie 登录"
-        e is com.netease.lite.api.ApiException && e.code == -460 -> "操作过于频繁，被网易云风控拦截，请稍后再试"
+            "网抑云已限制这个账号用密码登录。请改用「短信验证码登录」，或在设置里粘贴 Cookie 登录"
+        e is com.netease.lite.api.ApiException && e.code == -460 -> "操作过于频繁，被网抑云风控拦截，请稍后再试"
         e is com.netease.lite.api.ApiException && e.code == -462 -> "需要先完成风控验证"
         e.message.isNullOrBlank() -> "操作失败，请稍后再试"
         else -> e.message!!

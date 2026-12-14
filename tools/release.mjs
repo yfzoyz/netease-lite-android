@@ -4,7 +4,7 @@
  *
  * 为什么要有这个脚本：`gradlew assembleRelease` 只把 APK 放在
  * `app/build/outputs/apk/release/app-release.apk`，而用户要的是
- * `D:\down\Tools\FromAI\网易云音乐 Lite Android\网易云音乐 Lite-<版本>.apk`。
+ * `D:\down\Tools\FromAI\网抑云音乐 Lite Android\网抑云音乐 Lite-<版本>.apk`。
  * 少了这一步，每次更新都得手动复制一次，总有一天会忘了复制、或者复制了一个旧包 ——
  * 装到手机上才发现「改的东西没生效」。
  *
@@ -28,7 +28,7 @@ const projectRoot = path.resolve(here, '..');
 
 const DEFAULT_DIST_PARENT = 'D:\\down\\Tools\\FromAI';
 const distParent = path.resolve(process.env.NETEASE_LITE_DIST || DEFAULT_DIST_PARENT);
-const DIST_NAME = '网易云音乐 Lite Android';
+const DIST_NAME = '网抑云音乐 Lite Android';
 const outDir = path.join(distParent, DIST_NAME);
 
 const args = new Set(process.argv.slice(2));
@@ -108,10 +108,10 @@ function main() {
 
   fs.mkdirSync(outDir, { recursive: true });
 
-  // 正式包固定叫「网易云音乐 Lite-<版本>.apk」；debug 包加后缀，免得覆盖正式包。
+  // 正式包固定叫「网抑云音乐 Lite-<版本>.apk」；debug 包加后缀，免得覆盖正式包。
   const destName = wantDebug
-    ? `网易云音乐 Lite-${version}-debug.apk`
-    : `网易云音乐 Lite-${version}.apk`;
+    ? `网抑云音乐 Lite-${version}-debug.apk`
+    : `网抑云音乐 Lite-${version}.apk`;
   const destApk = path.join(outDir, destName);
   copyFile(apkPath, destApk);
 

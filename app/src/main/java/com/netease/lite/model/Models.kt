@@ -6,7 +6,7 @@ import org.json.JSONObject
 /**
  * 统一歌曲模型，对应桌面版 `electron\api\endpoints.js` 的 `normalizeSong()`。
  *
- * 网易云对同一首歌有好几种形状：v6 歌单里是 `ar`/`al`/`dt`，搜索结果是
+ * 网抑云对同一首歌有好几种形状：v6 歌单里是 `ar`/`al`/`dt`，搜索结果是
  * `artists`/`album`/`duration`，App 方言又是另一套缩写。所有网络层出口都归一到这里，
  * 界面层就只认这一种。
  */
@@ -176,7 +176,7 @@ data class Lyrics(
 /**
  * 评论里被引用的那一条（第⑬点）。
  *
- * 网易云把「回复某人」存成 `beReplied` 数组：外层是回复者的内容，里层是被回复者
+ * 网抑云把「回复某人」存成 `beReplied` 数组：外层是回复者的内容，里层是被回复者
  * 的原话。桌面版评论行会把它画成一段灰底引用块（`renderer/js/views.js` 的
  * `.cm-quote`），移动端原来只渲染外层，于是「A：你说得对」看起来像在自言自语。
  *
@@ -224,7 +224,7 @@ data class SongUrl(
     val message: String = "",
     /**
      * 这条直链的来源（1.2.0）。除了 'netease' 只会有 'unblock' ——
-     * 表示音频来自第三方音源，不是网易 CDN 的字节。
+     * 表示音频来自第三方音源，不是网抑云 CDN 的字节。
      * 界面要能如实显示这一点，否则「音质怎么怪怪的」永远查不出来。
      */
     val src: String = "netease",
@@ -242,7 +242,7 @@ private fun JSONObject.long(key: String): Long = optLong(key, 0L)
 /**
  * 图片地址统一成 https。
  *
- * 只有一个原因：**Android 9 起默认禁止明文 HTTP**。网易云的图片 CDN
+ * 只有一个原因：**Android 9 起默认禁止明文 HTTP**。网抑云的图片 CDN
  * （`p1.music.126.net` 等）历史字段里偶尔会给 `http://`，一旦如此，
  * Coil 在列表里加载不出来（封面全灰）、Media3 在通知栏加载不出来
  * （日志刷 `Cleartext HTTP traffic not permitted`），但两处都只是警告，
@@ -400,7 +400,7 @@ fun parseUser(u: JSONObject?): User? {
 /**
  * 解析歌词。返回的 `lrc` 是 `[mm:ss.xxx]词` 形式，`tlyric` 是逐行对齐的翻译。
  *
- * 翻译的对齐方式：两边行数**通常**一致，但缺行时网易云会留一行空 `[]`，
+ * 翻译的对齐方式：两边行数**通常**一致，但缺行时网抑云会留一行空 `[]`，
  * 所以这里按索引对齐而不是按时间轴匹配 —— 后者在副歌重复时容易错位。
  */
 fun parseLyrics(lrc: String, tlyric: String, romalrc: String = ""): Lyrics {

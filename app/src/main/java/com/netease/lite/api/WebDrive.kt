@@ -20,7 +20,7 @@ import org.json.JSONObject
  * ## 为什么要驱动官方页面
  *
  * 实测（`netease-lite/_probe/probe-net.cjs` 抓包）：网页登录页点「获取验证码」走的是
- * **网易 URS 组件**那一套 ——
+ * **网抑云 URS 组件**那一套 ——
  *
  *     POST https://dl.reg.163.com/dl/dlzc/yd/powGetP
  *     GET  https://webzjcaptcha.reg.163.com/api/v3/check
@@ -70,7 +70,7 @@ object WebDrive {
     /**
      * 排障开关：打开后会把每一拍的外壳状态、回执挑选明细、以及页面自己的 console
      * 全打进 logcat（`adb logcat -s WebDrive`）。发版必须留 false ——
-     * 网易云页面里的易盾滑块库会刷大量 `LOG %c true` / `WebGL: INVALID_OPERATION`，
+     * 网抑云页面里的易盾滑块库会刷大量 `LOG %c true` / `WebGL: INVALID_OPERATION`，
      * 开着等于把 logcat 泡在噪音里，真出错反而看不见。
      */
     private const val DEBUG_LOG = false
@@ -501,7 +501,7 @@ object WebDrive {
     /**
      * 顶层：向所有 frame 广播一次调用，由装着桥的那个 frame 回应。
      *
-     * **为什么不能按 `iframe.src` 找**：网易这次的登录页把 iframe 的地址是用
+     * **为什么不能按 `iframe.src` 找**：网抑云这次的登录页把 iframe 的地址是用
      * `contentWindow.location.replace(...)` 赋的，`iframe.src` 属性永远是 `about:blank`，
      * 而 `contentDocument.URL` 才是真的 `https://dl.reg.163.com/webzj/...`。
      * 早先按 `src.indexOf('dl.reg.163.com')` 匹配，于是永远 `no-frame` ——
@@ -1117,7 +1117,7 @@ object WebDrive {
 
   // 4a) 勾条款。
   //
-  //     网易云的「手机号登录/注册」在没勾条款时点了只会弹一句
+  //     网抑云的「手机号登录/注册」在没勾条款时点了只会弹一句
   //     「请先勾选同意《服务条款》、《隐私政策》、《儿童隐私政策》」，
   //     页面不动 —— 所以必须先把 checkbox 勾上，再点按钮。
   function agree() {

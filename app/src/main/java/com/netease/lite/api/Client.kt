@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 
 /**
- * 网易云 HTTP 客户端（`netease-lite\electron\api\client.js` 的 Kotlin 实现）。
+ * 网抑云 HTTP 客户端（`netease-lite\electron\api\client.js` 的 Kotlin 实现）。
  *
  * 两种方言：
  *   - 明文 GET  /api/...     只读接口，Cookie 够用

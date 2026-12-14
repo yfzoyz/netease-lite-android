@@ -42,7 +42,7 @@ object Flac {
         val albumArtist: String,
         val trackNo: Int = 0,
         val discNo: Int = 0,
-        /** 网易歌曲 id，写成自定义字段。以后本地扫描想精确认回这首歌时用得上。 */
+        /** 网抑云歌曲 id，写成自定义字段。以后本地扫描想精确认回这首歌时用得上。 */
         val songId: Long = 0,
     )
 

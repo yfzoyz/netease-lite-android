@@ -1,6 +1,6 @@
 import java.util.Properties
 
-// 网易云音乐 Lite · Android 应用模块
+// 网抑云音乐 Lite · Android 应用模块
 //
 // 版本口径来自用户指定（m38831）：
 //   minSdk 26（Android 8.0）/ targetSdk 36 / compileSdk 36

@@ -142,7 +142,7 @@ class LocalIndex(private val context: Context, private val prefs: Prefs) {
     /**
      * 下载完成后直接登记一条（不经过 SAF 扫描）。
      *
-     * 下载落的是 `Music/网易云音乐 Lite/`，不在用户用 SAF 选的那棵树的子树里，
+     * 下载落的是 `Music/网抑云音乐 Lite/`，不在用户用 SAF 选的那棵树的子树里，
      * 所以扫描永远扫不到它 —— 必须在这里显式写进索引，否则「下载完在已下载音乐
      * 里看不到」。
      */

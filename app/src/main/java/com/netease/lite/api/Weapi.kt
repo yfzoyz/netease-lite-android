@@ -7,7 +7,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * 网易云 /weapi 请求体加密（`netease-lite\electron\api\crypto.js` 的 Kotlin 移植）。
+ * 网抑云 /weapi 请求体加密（`netease-lite\electron\api\crypto.js` 的 Kotlin 移植）。
  *
  * 只读接口用明文 GET 就够，但凡是要改服务端状态的接口（登录、收藏、歌单增删）
  * 都走 /weapi/，body 必须是 AES + RSA 包出来的：

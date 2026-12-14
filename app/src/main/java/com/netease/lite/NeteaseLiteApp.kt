@@ -21,7 +21,7 @@ class NeteaseLiteApp : Application(), ImageLoaderFactory {
                     }
                     .build(),
             )
-            // 网易封面的 URL 里带内容哈希，同一条 URL 永远是同一张图。尊重服务端的
+            // 网抑云封面的 URL 里带内容哈希，同一条 URL 永远是同一张图。尊重服务端的
             // 短 Cache-Control 只会让磁盘缓存三天两头过期、列表一滑就重新下载解码
             // 一遍（卡顿来源之一）。图换了 URL 也会换，所以这里可以放心不看缓存头。
             .respectCacheHeaders(false)

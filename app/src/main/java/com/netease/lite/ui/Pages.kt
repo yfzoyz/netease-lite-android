@@ -1086,7 +1086,7 @@ fun RecentPage(vm: AppViewModel) {
  * 下完之后会自己出现在下面的列表里，用户不需要换页面去找。
  *
  * 落盘位置由设置页的「选择文件夹…」决定（用户 m00932 第①点）：选了就用那个文件夹，
- * 没选就落在公共音乐目录 `Music/网易云音乐 Lite/`（见 [Downloader] 的注释）。
+ * 没选就落在公共音乐目录 `Music/网抑云音乐 Lite/`（见 [Downloader] 的注释）。
  * 这一页顶部的「扫描本地音乐」是另一条路 —— 扫的是**别的 App / 早就存在**的歌。
  */
 @Composable
@@ -1117,7 +1117,7 @@ fun DownloadsPage(vm: AppViewModel) {
         //   - 记录与「正在下载」页重复，同一件事在两边各说一遍；
         //   - 失败的歌留在这一页，用户会以为「下好了」，其实它放不出来（第②点把它们
         //     挪回「正在下载」页，那里有错误原因）；
-        //   - 那行路径（`content://…/Music/网易云音乐 Lite`）对用户没有意义 ——
+        //   - 那行路径（`content://…/Music/网抑云音乐 Lite`）对用户没有意义 ——
         //     他知道歌在哪也改不了，要改去设置页改。
         // 骨架屏只在**手上没有列表**时才出现（用户 m02762 第④点）。
         // `pageLoading` 是全局开关，而 [AppViewModel.loadDownloads] 每进一次这一页
@@ -1433,7 +1433,7 @@ private fun PlaySettings(vm: AppViewModel) {
     )
     SettingSwitch(
         title = "会员曲目换源播放",
-        sub = "会员/付费曲放不了时，先走下面填的自建接口取同一首歌，不行再退到公益音源。听到的不是网易的音频",
+        sub = "会员/付费曲放不了时，先走下面填的自建接口取同一首歌，不行再退到公益音源。听到的不是网抑云的音频",
         checked = vm.unblockVip,
         onChange = { vm.updateUnblockVip(it) },
     )
@@ -1618,7 +1618,7 @@ private fun DownloadSettings(vm: AppViewModel) {
     // 只留 SAF：系统自己弹文件夹选择器，选哪儿存哪儿（SD 卡、U 盘、别的 App 的
     // 目录都行），不受那套首段白名单约束。
     //
-    // 没选文件夹时仍走默认的 `Music/网易云音乐 Lite`，所以「不选也能用」。
+    // 没选文件夹时仍走默认的 `Music/网抑云音乐 Lite`，所以「不选也能用」。
     val treePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         if (uri != null) vm.updateDownloadTree(uri.toString())
     }
@@ -1862,7 +1862,7 @@ private fun AboutSettings(vm: AppViewModel) {
     )
     SettingRow(title = "恢复默认设置", sub = "皮肤与账号不受影响", checked = false, onClick = { vm.resetSettings() })
     Text(
-        "网易云音乐 Lite · Android\n非官方客户端，仅供学习交流。",
+        "网抑云音乐 Lite · Android\n非官方客户端，仅供学习交流。",
         color = skin.text3,
         fontSize = 11.sp,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
@@ -2051,7 +2051,7 @@ fun PlaylistPage(vm: AppViewModel, id: Long) {
  * 这里改成：**第一首歌的封面铺满整宽当底图**（叠一层从透明到页面底色的渐变，
  * 保证压在图片上的白字可读），信息压在图片下半部分。
  *
- * 底图用「第一首歌的封面」而不是歌单封面：自定义歌单的封面在网易云里常常是
+ * 底图用「第一首歌的封面」而不是歌单封面：自定义歌单的封面在网抑云里常常是
  * 一张默认的灰格子图，而用户记得住的是「这个歌单第一首是什么」。
  */
 @Composable
@@ -2160,7 +2160,7 @@ private fun PlaylistHero(
                             Spacer(Modifier.width(6.dp))
                         }
                         Text(
-                            pl?.creatorName?.takeIf { it.isNotEmpty() } ?: "网易云音乐",
+                            pl?.creatorName?.takeIf { it.isNotEmpty() } ?: "网抑云音乐",
                             color = s.text1,
                             fontSize = 12.sp,
                             maxLines = 1,

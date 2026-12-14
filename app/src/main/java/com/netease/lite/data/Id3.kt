@@ -333,7 +333,7 @@ object Id3 {
      *
      * 注释域（第 97…126 字节）= `"163 key(Don't modify):"` + base64 前 6 个字符，
      * 后面补 `00 02`，genre 字节 `ff`。解不出完整 JSON（30 字节装不下），官方
-     * app 主要拿它当「这是网易自己下的文件」的旁证；为逐字节对齐照样补上。
+     * app 主要拿它当「这是网抑云自己下的文件」的旁证；为逐字节对齐照样补上。
      */
     fun tail(comm: CommInfo): ByteArray {
         val t = ByteArray(128)

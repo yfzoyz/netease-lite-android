@@ -185,11 +185,11 @@ class Prefs(context: Context) {
      * 会员曲目换源（1.2.0）。**默认开**。
      *
      * 打开后遇到会员/付费曲目会改从第三方音源取同一首歌的音频来播，听到的字节
-     * 不再是网易 CDN 的。原理、实测与限制见 [com.netease.lite.api.Unblock] 顶部。
+     * 不再是网抑云 CDN 的。原理、实测与限制见 [com.netease.lite.api.Unblock] 顶部。
      *
      * 为什么默认开：这是本版本的主功能，默认关掉的后果是「下了会员曲还是报
      * 暂无版权，而且没人知道要去设置里拨一下」—— 1.2.0 首版就是这么翻车的。
-     * 想只听网易源的人可以自己关。
+     * 想只听网抑云源的人可以自己关。
      *
      * 写入时同步到 [com.netease.lite.api.Unblock.enabled]，让开关当场生效，
      * 不用重启应用 —— 用户点完开关回到播放页，下一首就该按新设置走。
@@ -267,7 +267,7 @@ class Prefs(context: Context) {
     /**
      * 下载基目录（用户 m48583 第①点：要能完全自定义）。
      *
-     * 存的是相对内部存储根的路径，例如 `Music/网易云音乐 Lite` 或
+     * 存的是相对内部存储根的路径，例如 `Music/网抑云音乐 Lite` 或
      * `Music/我的歌/2024`。首段必须落在 `Downloader.PUBLIC_ROOTS` 里，
      * 否则 `MediaStore.Audio` 会直接拒绝写入 —— 规范化在 `Downloader.parseBase()`
      * 里做。

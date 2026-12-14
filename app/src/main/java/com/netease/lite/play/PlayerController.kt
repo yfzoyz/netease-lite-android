@@ -303,7 +303,7 @@ class PlayerController(private val scope: CoroutineScope) {
     /**
      * 用一批歌重建队列并从 [fromIndex] 开始播。
      *
-     * 队列里每首歌的地址都是 `placeholder:<songId>` 占位符 —— 网易云的直链有
+     * 队列里每首歌的地址都是 `placeholder:<songId>` 占位符 —— 网抑云的直链有
      * 时效，提前把整队列的地址取一遍等于白取。真正播放时由
      * [PlaceholderDataSourceFactory] 在数据源层把它换成真直链：只有那样才能
      * 同时覆盖界面点歌、通知栏下一首、蓝牙按键三条入口。
