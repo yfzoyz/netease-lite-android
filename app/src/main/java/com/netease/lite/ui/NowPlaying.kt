@@ -400,7 +400,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                         { vm.toggleLike(song) },
                         "喜欢",
 countOffsetX = 21.dp,
-                        biteRadius = 5.5.dp,
+                        
                         countOffsetY = 5.dp,
                     )
                     Spacer(Modifier.width(14.dp))
@@ -410,7 +410,7 @@ countOffsetX = 21.dp,
                         socialCount(vm.songCommentCount),
                         { vm.go(Route.Comments("song", song.id, song.name)) },
                         "评论",
-                        biteRadius = 5.5.dp,
+                        
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -464,7 +464,7 @@ countOffsetX = 21.dp,
                         { vm.toggleLike(song) },
                         "喜欢",
 countOffsetX = 21.dp,
-                        biteRadius = 5.5.dp,
+                        
                         countOffsetY = 5.dp,
                     )
                     Spacer(Modifier.width(10.dp))
@@ -474,7 +474,7 @@ countOffsetX = 21.dp,
                         socialCount(vm.songCommentCount),
                         { vm.go(Route.Comments("song", song.id, song.name)) },
                         "评论",
-                        biteRadius = 5.5.dp,
+                        
                     )
                 }
             }
@@ -1087,8 +1087,8 @@ private fun SocialIcon(
                                     color = Color.Black,
                                     radius = biteRadius.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(
-                                        (countOffsetX - 2.dp).toPx(),
-                                        7.dp.toPx(),
+                                        size.width - 4.dp.toPx(),
+                                        1.dp.toPx(),
                                     ),
                                     blendMode = BlendMode.Clear,
                                 )
