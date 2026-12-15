@@ -520,12 +520,12 @@ fun NowPlayingPage(vm: AppViewModel) {
                                             Color.White.copy(alpha = if (vm.songArtistFollowed) 0.05f else 0.08f),
                                         )
                                         .clickable { vm.toggleSongArtistFollow() }
-                                        .padding(horizontal = 7.dp, vertical = 1.5.dp),
+                                        .padding(horizontal = 6.dp, vertical = 1.dp),
                                 ) {
                                     Text(
                                         "关注",
                                         color = Color.White.copy(alpha = if (vm.songArtistFollowed) 0.45f else 0.65f),
-                                        fontSize = 9.sp,
+                                        fontSize = 8.sp,
                                         maxLines = 1,
                                     )
                                 }
