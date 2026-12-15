@@ -510,7 +510,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 ),
                             )
                             // 歌手关注胶囊（官方同款位置，2026-12-15 接入关注数接口）
-                            if (firstArtist != null && vm.songArtistId == firstArtist.id) {
+                            if (firstArtist != null && vm.songArtistId == firstArtist.id && !vm.songArtistFollowed) {
                                 Spacer(Modifier.width(8.dp))
                                 Box(
                                     Modifier
@@ -523,7 +523,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                         .padding(horizontal = 9.dp, vertical = 2.5.dp),
                                 ) {
                                     Text(
-                                        if (vm.songArtistFollowed) "已关注" else "关注",
+                                        "关注",
                                         color = Color.White.copy(alpha = if (vm.songArtistFollowed) 0.45f else 0.65f),
                                         fontSize = 10.sp,
                                         maxLines = 1,
