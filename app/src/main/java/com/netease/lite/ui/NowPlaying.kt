@@ -510,7 +510,7 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 ),
                             )
                             // 歌手关注胶囊（官方同款位置，2026-12-15 接入关注数接口）
-                            if (firstArtist != null && vm.songArtistId == firstArtist.id && !vm.songArtistFollowed) {
+                            if (firstArtist != null && vm.songArtistId == firstArtist.id && vm.songArtistFollowLoaded && !vm.songArtistFollowed) {
                                 Spacer(Modifier.width(8.dp))
                                 Box(
                                     Modifier

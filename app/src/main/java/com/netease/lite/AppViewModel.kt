@@ -155,12 +155,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var songArtistFollowed: Boolean by mutableStateOf(false)
         private set
+    /** 关注状态是否已查到：没查到前不显示胶囊，避免已关注歌手闪一下。 */
+    var songArtistFollowLoaded: Boolean by mutableStateOf(false)
+        private set
 
     fun loadSongArtistFollow(song: Song) {
         val aid = song.artists.firstOrNull { it.id > 0 }?.id ?: 0L
         songArtistId = aid
         songArtistFans = 0L
         songArtistFollowed = false
+        songArtistFollowLoaded = false
         if (aid == 0L) return
         viewModelScope.launch {
             val (fans, followed) = runCatching { Endpoints.artistFollowCount(aid) }
@@ -168,6 +172,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (songArtistId == aid) {
                 songArtistFans = fans
                 songArtistFollowed = followed
+                songArtistFollowLoaded = true
             }
         }
     }
