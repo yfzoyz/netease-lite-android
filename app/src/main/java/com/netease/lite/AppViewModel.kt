@@ -79,6 +79,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val local = LocalIndex(app, prefs)
     val player = PlayerController(viewModelScope)
 
+    // ------------------------------------------------------------ 拆出的控制器（第2步）
+    // 检查更新 / 心动模式 / 评论已抽成独立类，这里保留同名转发，UI 引用不用改。
+    private val updateCtl = UpdateController(app, prefs, viewModelScope) { notify(it) }
+    private val heartCtl = HeartController(
+        player, viewModelScope,
+        isLoggedIn = { loggedIn },
+        likedIds = { likedIds },
+        playlists = { playlists },
+        meId = { me?.id },
+        setToast = { toast = it },
+        showModeHint = { showModeHint(it) },
+        syncSessionUi = { syncSessionUi() },
+    )
+    private val commentsCtl = CommentsController(
+        player, viewModelScope,
+        setToast = { toast = it },
+        page = { block -> page(block = block) },
+    )
+
+    val updateInfo: UpdateController.UpdateInfo? get() = updateCtl.updateInfo
+    val updateChecking: Boolean get() = updateCtl.updateChecking
+    val updateProgress: Int get() = updateCtl.updateProgress
+    fun appVersionName(): String = updateCtl.appVersionName()
+    fun checkUpdate(silent: Boolean = false) = updateCtl.checkUpdate(silent)
+    fun dismissUpdate() = updateCtl.dismissUpdate()
+    fun downloadAndInstallUpdate(info: UpdateController.UpdateInfo) =
+        updateCtl.downloadAndInstallUpdate(info)
+
+    var heartAddedIds: Set<Long>
+        get() = heartCtl.heartAddedIds
+        set(v) { heartCtl.heartAddedIds = v }
+    private fun enterHeartMode() = heartCtl.enterHeartMode()
+    private fun exitHeartMode(next: String) = heartCtl.exitHeartMode(next)
+    private fun maybeRefillHeart() = heartCtl.maybeRefillHeart()
+    private fun inLikedContext(): Boolean = heartCtl.inLikedContext()
+
+    val commentsHot get() = commentsCtl.commentsHot
+    val commentsNew get() = commentsCtl.commentsNew
+    var songLikedCount: Long
+        get() = commentsCtl.songLikedCount
+        set(v) { commentsCtl.songLikedCount = v }
+    val songLikedDesc: String get() = commentsCtl.songLikedDesc
+    val songCommentCount: Long get() = commentsCtl.songCommentCount
+    val commentsTotal: Int get() = commentsCtl.commentsTotal
+    val commentFloors get() = commentsCtl.commentFloors
+    val commentFloorOpen get() = commentsCtl.commentFloorOpen
+    fun loadSongSocial(id: Long) = commentsCtl.loadSongSocial(id)
+    fun loadComments(type: String, id: Long) = commentsCtl.loadComments(type, id)
+    fun likeComment(c: Comment, like: Boolean, hot: Boolean) = commentsCtl.likeComment(c, like, hot)
+    fun toggleFloor(c: Comment) = commentsCtl.toggleFloor(c)
+    fun postComment(type: String, id: Long, content: String, replyTo: Comment?, onDone: (Boolean) -> Unit) =
+        commentsCtl.postComment(type, id, content, replyTo, onDone)
+
     // ------------------------------------------------------------ 全局状态
     var skin: String by mutableStateOf(prefs.skin)
         private set
@@ -301,272 +354,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         toast = msg
     }
 
-    // ------------------------------------------------------------ 检查更新（1.2.5）
-    /** 「检查更新」拿到的最新 Release；null = 没在显示更新对话框。 */
-    data class UpdateInfo(
-        val current: String,
-        val latest: String,
-        val notes: String,
-        /** Release 页（兜底：资产里没有 APK 时才用浏览器打开它）。 */
-        val url: String,
-        /** APK 直链（公开仓的 browser_download_url，不用任何凭据）。空 = 这版没挂包。 */
-        val apkUrl: String = "",
-        val apkSize: Long = 0,
-    )
-
-    var updateInfo: UpdateInfo? by mutableStateOf(null)
-        private set
-    var updateChecking: Boolean by mutableStateOf(false)
-        private set
-    /** 在线升级下载进度（0..100）；-1 = 没在下。留在对话框里显示。 */
-    var updateProgress: Int by mutableStateOf(-1)
-        private set
-
-    /** 当前安装包的 versionName（读 PackageManager，和关于页显示的同一个值）。 */
-    fun appVersionName(): String = runCatching {
-        val ctx = getApplication<Application>()
-        @Suppress("DEPRECATION")
-        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
-    }.getOrNull() ?: "0.0.0"
-
-    /**
-     * 检查更新：从 GitHub 的 latest release 取版本号和更新说明。
-     *
-     * 仓库是公开的（2026-12-12 起复刻上游公开维护），Release 和 APK 都不用
-     * 凭据，所以升级可以全在应用内走完：查版本 → 下 APK 到缓存 → 拉系统
-     * 安装器（[downloadAndInstallUpdate]）。签名是 CI 里固定的一把钥匙，
-     * 覆盖安装不会被拦；安装本身仍归系统管，用户要在安装器里点那一下确认。
-     */
-    fun checkUpdate(silent: Boolean = false) {
-        if (updateChecking) return
-        updateChecking = true
-        if (!silent) notify("正在检查更新…")
-        viewModelScope.launch {
-            val r = runCatching { fetchLatestRelease() }
-            updateChecking = false
-            val info = r.getOrNull()
-            if (info == null) {
-                if (!silent) notify("检查更新失败：" + (r.exceptionOrNull()?.message ?: "网络错误"))
-                return@launch
-            }
-            val current = appVersionName()
-            if (compareVersion(info.latest, current) > 0) {
-                // 同一个版本点过「稍后再说」就不再提示，直到有更新的版本
-                // （2026-12-12 Tanaka）；手动检查不受影响。
-                if (!silent || info.latest != prefs.dismissedUpdate) {
-                    updateInfo = info.copy(current = current)
-                }
-            } else if (!silent) {
-                notify("已是最新版本（v$current）")
-            }
-        }
-    }
-
-    fun dismissUpdate() {
-        updateInfo?.let { prefs.dismissedUpdate = it.latest }
-        updateInfo = null
-    }
-
-    /**
-     * 取最新 Release。**先走 Atom 源，API 只作兜底**（2026-12-12 真机 403）。
-     *
-     * GitHub 未登录 API 是每 IP 每小时 60 次 —— 听起来够用，但手机网络是
-     * 共享出口（CGNAT），一个出口 IP 后面成千上万人，额度早被别人用完了，
-     * 回的就是 403。第一次检查更新能通纯属运气（刚好窗口刷新）。
-     * `releases.atom` 是网页侧的订阅源，不吃这个额度，里面有版本号和更新
-     * 说明；缺的只有资产清单 —— 所以 CI 的 APK 名字改成了可推导的
-     * `netease-lite-<版本>.apk`（原来带 commit 短哈希，推不出来），
-     * 直链按 `releases/download/v<版本>/<名字>` 拼。包大小 Atom 里没有，
-     * 下载进度用响应头的 Content-Length，完整性靠系统安装器验签名兜底。
-     */
-    private suspend fun fetchLatestRelease(): UpdateInfo = withContext(Dispatchers.IO) {
-        runCatching { fetchLatestFromAtom() }.getOrElse { fetchLatestFromApi() }
-    }
-
-    private fun fetchLatestFromAtom(): UpdateInfo {
-        val req = Request.Builder()
-            .url("https://github.com/yfzoyz/netease-lite-android/releases.atom")
-            .header("User-Agent", Http.UA)
-            .build()
-        Client.http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IllegalStateException("GitHub 返回 HTTP ${resp.code}")
-            val text = resp.body?.string() ?: throw IllegalStateException("响应为空")
-            // 第一个 <entry> 就是最新一版。版本号从它的链接里抠
-            // （.../releases/tag/v1.2.6.5），标题是给人看的、格式不保证。
-            val entry = text.substringAfter("<entry>", "").substringBefore("</entry>", "")
-            val tag = Regex("""/releases/tag/(v?[^"/]+)"""").find(entry)?.groupValues?.get(1)
-                ?: throw IllegalStateException("订阅源里没有版本")
-            val latest = tag.replaceFirst(Regex("^v"), "")
-            // 更新说明是转义过的 HTML：先反转义，再把标签剥成纯文本。
-            val raw = Regex("""<content type="html">(.*?)</content>""", RegexOption.DOT_MATCHES_ALL)
-                .find(entry)?.groupValues?.get(1).orEmpty()
-            val notes = raw
-                .replace("&lt;", "<").replace("&gt;", ">")
-                .replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
-                .replace(Regex("(?i)<br\\s*/?>|</p>|</li>"), "\n")
-                .replace(Regex("<[^>]+>"), "")
-                .replace(Regex("\n{3,}"), "\n\n")
-                .trim()
-            return UpdateInfo(
-                current = "",
-                latest = latest,
-                notes = notes,
-                url = "https://github.com/yfzoyz/netease-lite-android/releases/tag/$tag",
-                apkUrl = "https://github.com/yfzoyz/netease-lite-android" +
-                    "/releases/download/$tag/netease-lite-$latest.apk",
-                apkSize = 0,
-            )
-        }
-    }
-
-    /** API 兜底：Atom 挂了才走。403 多半是共享 IP 额度用完，报错里说清。 */
-    private fun fetchLatestFromApi(): UpdateInfo {
-        val req = Request.Builder()
-            .url("https://api.github.com/repos/yfzoyz/netease-lite-android/releases/latest")
-            .header("User-Agent", Http.UA)
-            .header("Accept", "application/vnd.github+json")
-            .build()
-        Client.http.newCall(req).execute().use { resp ->
-            if (resp.code == 403 || resp.code == 429) {
-                throw IllegalStateException("GitHub 接口限流（HTTP ${resp.code}），过一会儿再试")
-            }
-            if (!resp.isSuccessful) throw IllegalStateException("GitHub 返回 HTTP ${resp.code}")
-            val text = resp.body?.string() ?: throw IllegalStateException("响应为空")
-            val j = JSONObject(text)
-            val latest = j.optString("tag_name").replaceFirst(Regex("^v"), "")
-            val url = j.optString("html_url").ifEmpty {
-                "https://github.com/yfzoyz/netease-lite-android/releases/latest"
-            }
-            var apkUrl = ""
-            var apkSize = 0L
-            val assets = j.optJSONArray("assets")
-            if (assets != null) {
-                for (i in 0 until assets.length()) {
-                    val a = assets.optJSONObject(i) ?: continue
-                    if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
-                        apkUrl = a.optString("browser_download_url")
-                        apkSize = a.optLong("size")
-                        break
-                    }
-                }
-            }
-            return UpdateInfo(
-                current = "", latest = latest, notes = j.optString("body"),
-                url = url, apkUrl = apkUrl, apkSize = apkSize,
-            )
-        }
-    }
-
-    /** a>b 返回 1，相等 0，a<b -1。 */
-    private fun compareVersion(a: String, b: String): Int {
-        fun parts(v: String) = v.replaceFirst(Regex("^v"), "")
-            .split('.', '-', '+')
-            .map { it.toIntOrNull() ?: 0 }
-        val pa = parts(a)
-        val pb = parts(b)
-        for (i in 0 until maxOf(pa.size, pb.size)) {
-            val d = pa.getOrElse(i) { 0 } - pb.getOrElse(i) { 0 }
-            if (d != 0) return if (d > 0) 1 else -1
-        }
-        return 0
-    }
-
     /** 正在加载的提示；null 表示不显示。 */
     var loading: String? by mutableStateOf(null)
         private set
-
-    /**
-     * 在线升级：把新版 APK 下到缓存，然后拉系统安装器。
-     *
-     * 几处保底：
-     *  - 先下到 `.part`，字节数和 Release 报的大小对上才改名 —— 下一半断了
-     *    绝不拿半个包去拉安装器（系统只会报一句「解析包失败」，无从下手）。
-     *  - 「安装未知应用」没授权时先送去系统设置那一页，回来再点一次即可，
-     *    包已经在缓存里、不会重下（同版本同大小直接复用）。
-     *  - GitHub 直链会 302 到 CDN，OkHttp 默认跟随，不用自己处理。
-     */
-    fun downloadAndInstallUpdate(info: UpdateInfo) {
-        if (updateProgress >= 0 || info.apkUrl.isEmpty()) return
-        val ctx = getApplication<Application>()
-        updateProgress = 0
-        viewModelScope.launch {
-            val file = runCatching {
-                withContext(Dispatchers.IO) {
-                    val dir = java.io.File(ctx.cacheDir, "updates").apply { mkdirs() }
-                    val target = java.io.File(dir, "netease-lite-${info.latest}.apk")
-                    // 同版本包已下好就直接复用拉安装器，不重下
-                    // （2026-12-12 Tanaka：取消安装后回来又重下一次）。
-                    // Atom 检查更新拿不到包大小，旧条件要求 apkSize>0
-                    // 才复用，等于永远不复用；.part 改名只发生在
-                    // 下载完整之后，target 存在即可信。
-                    if (target.exists() && target.length() > 0 &&
-                        (info.apkSize <= 0 || target.length() == info.apkSize)
-                    ) {
-                        return@withContext target
-                    }
-                    val part = java.io.File(dir, target.name + ".part")
-                    val req = Request.Builder().url(info.apkUrl)
-                        .header("User-Agent", Http.UA).build()
-                    Client.http.newCall(req).execute().use { resp ->
-                        if (!resp.isSuccessful) throw IllegalStateException("下载返回 HTTP ${resp.code}")
-                        val body = resp.body ?: throw IllegalStateException("下载响应为空")
-                        val total = if (info.apkSize > 0) info.apkSize else body.contentLength()
-                        body.byteStream().use { input ->
-                            java.io.FileOutputStream(part).use { out ->
-                                val buf = ByteArray(64 * 1024)
-                                var done = 0L
-                                while (true) {
-                                    val n = input.read(buf)
-                                    if (n <= 0) break
-                                    out.write(buf, 0, n)
-                                    done += n
-                                    if (total > 0) {
-                                        updateProgress = (done * 100 / total).toInt().coerceIn(0, 100)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (info.apkSize > 0 && part.length() != info.apkSize) {
-                        val got = part.length()
-                        part.delete()
-                        throw IllegalStateException("下载不完整（$got / ${info.apkSize} 字节）")
-                    }
-                    target.delete()
-                    if (!part.renameTo(target)) throw IllegalStateException("安装包落盘失败")
-                    target
-                }
-            }
-            updateProgress = -1
-            val apk = file.getOrNull()
-            if (apk == null) {
-                notify("升级包下载失败：" + (file.exceptionOrNull()?.message ?: "网络错误"))
-                return@launch
-            }
-            if (!ctx.packageManager.canRequestPackageInstalls()) {
-                notify("包下好了。先允许本应用「安装未知应用」，回来再点一次下载安装")
-                runCatching {
-                    ctx.startActivity(
-                        android.content.Intent(
-                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            android.net.Uri.parse("package:" + ctx.packageName),
-                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-                return@launch
-            }
-            val uri = androidx.core.content.FileProvider.getUriForFile(
-                ctx, ctx.packageName + ".fileprovider", apk,
-            )
-            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            runCatching { ctx.startActivity(intent) }
-                .onFailure { notify("拉不起系统安装器：" + (it.message ?: "未知错误")) }
-        }
-    }
 
     // ------------------------------------------------------------ 导航
     var route: Route by mutableStateOf(Route.Startup)
@@ -1261,8 +1051,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (player.repeatMode != Playback.HEART) return
         val liked = playlists.firstOrNull { it.isLiked }
         if (liked != null && (contextId == liked.id || contextName == "我喜欢的音乐")) return
-        preHeart = null
-        heartAddedIds = emptySet()
+        heartCtl.clearHeartState()
         player.setRepeat(Playback.REPEAT_ORDER)
         syncSessionUi()
     }
@@ -1302,7 +1091,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var repeatJob: kotlinx.coroutines.Job? = null
 
     fun cycleRepeat() {
-        if (heartBusy) return
+        if (heartCtl.heartBusy) return
         var next = Playback.nextRepeat(pendingRepeat ?: player.repeatMode)
         // 心动模式跟官方设计：只在「我喜欢的音乐」里播时才有这一档，
         // 别的来源轮换时直接跳过（2026-12-12 Tanaka）。
@@ -1324,135 +1113,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-    }
-
-    // ------------------------------------------------------------ 心动模式
-    /** 进心动前的队列与来源，退出时原样还回去。冷启动恢复的心动队列没有这一笔，退出就留在当前队列。 */
-    private var preHeart: Triple<List<Song>, Long, String>? = null
-
-    /** 这一轮心动的锚点：红心歌单 id + 开始时那首。补货时 startMusicId 不换。 */
-    private var heartPlaylistId = 0L
-    private var heartStartId = 0L
-    private var heartBusy = false
-
-    /** 心动模式加进队列的歌，队列里歌手后双星标区分（2026-12-14 Tanaka）。 */
-    var heartAddedIds by mutableStateOf<Set<Long>>(emptySet())
-        private set
-
-    /**
-     * 开心动模式：以当前这首为种子问官方要一批「红心 + 相似推荐」，
-     * 接在当前曲后面，当前曲不断。
-     *
-     * 种子不在红心歌单里时服务端可能回空 —— 那就换一颗红心种子再问一次，
-     * 队列照样接在当前曲后面（听感上是「这首听完进入心动」，官方在红心
-     * 歌单外压根不给开，这里比官方宽一格）。两颗种子都空才算失败，
-     * 档位留在随机、不假装开成功。
-     */
-    private fun enterHeartMode() {
-        val cur = player.currentSong
-        if (cur == null) { toast = "先播一首歌，再开心动模式"; return }
-        if (!loggedIn) { toast = "心动模式需要登录"; return }
-        if (heartBusy) return
-        heartBusy = true
-        showModeHint("正在开启心动模式…")
-        viewModelScope.launch {
-            try {
-                val pid = likedPlaylistId()
-                if (pid == 0L) { toast = "没找到「我喜欢的音乐」，心动模式开不了"; return@launch }
-                var batch = runCatching { Endpoints.heartList(cur.id, pid, cur.id) }.getOrDefault(emptyList())
-                var startId = cur.id
-                if (batch.none { it.id != cur.id }) {
-                    val seed = likedIds.entries.filter { it.value && it.key != cur.id }.map { it.key }.randomOrNull()
-                    if (seed != null) {
-                        batch = runCatching { Endpoints.heartList(seed, pid, seed) }.getOrDefault(emptyList())
-                        startId = seed
-                    }
-                }
-                val fresh = batch.filter { it.id != cur.id }.distinctBy { it.id }
-                if (fresh.isEmpty()) { toast = "心动模式没拿到歌，稍后再试"; return@launch }
-                // 请求飞在路上时用户可能已经切了歌单/换了歌：当前曲变了就作废，
-                // 别把一批按旧种子算的歌硬接到新队列上。
-                if (player.currentSong?.id != cur.id) return@launch
-                preHeart = Triple(player.queue, player.contextId, player.contextName)
-                heartPlaylistId = pid
-                heartStartId = startId
-                // 双星只标心动推荐进来、原本不在红心歌单的歌；红心自己的歌不标（官方区分）。
-                heartAddedIds = fresh.filter { likedIds[it.id] != true }.map { it.id }.toSet()
-                player.swapQueueKeepingCurrent(listOf(cur) + fresh, 0, pid, "心动模式")
-                player.setRepeat(Playback.HEART)
-                syncSessionUi()
-                showModeHint("心动模式")
-            } finally {
-                heartBusy = false
-            }
-        }
-    }
-
-    /** 退出心动：进之前的队列原样还回去，当前曲不断。当前曲不在旧队列里（推荐插进来的）就把它摆队首，后面接旧队列。 */
-    private fun exitHeartMode(next: String) {
-        val cur = player.currentSong
-        val back = preHeart
-        preHeart = null
-        heartAddedIds = emptySet()
-        if (cur != null && back != null && back.first.isNotEmpty()) {
-            val at = back.first.indexOfFirst { it.id == cur.id }
-            if (at >= 0) {
-                player.swapQueueKeepingCurrent(back.first, at, back.second, back.third)
-            } else {
-                player.swapQueueKeepingCurrent(listOf(cur) + back.first, 0, back.second, back.third)
-            }
-        }
-        player.setRepeat(next)
-        syncSessionUi()
-        showModeHint(Playback.repeatLabel(next))
-    }
-
-    /**
-     * 心动队列快播完就补一批（每首开播时看一眼，剩 5 首以内动手）。
-     *
-     * 种子用队尾那首、锚点不换；补进来的先按整个队列去重，免得一轮里
-     * 同一首红心反复出现。去重后一首不剩（红心太少、服务端就那几首）
-     * 就放行原批 —— 重复也比播完停住强。补货失败静默：播放器层是
-     * 整队循环兜底，下一首开播还会再试。
-     */
-    private fun maybeRefillHeart() {
-        if (player.repeatMode != Playback.HEART || heartBusy) return
-        if (player.queueSize - 1 - player.queueIndex > 5) return
-        val tail = player.queue.lastOrNull() ?: return
-        heartBusy = true
-        viewModelScope.launch {
-            try {
-                val pid = if (heartPlaylistId != 0L) heartPlaylistId else likedPlaylistId()
-                if (pid == 0L) return@launch
-                heartPlaylistId = pid
-                if (heartStartId == 0L) heartStartId = tail.id
-                val batch = runCatching {
-                    Endpoints.heartList(tail.id, pid, heartStartId)
-                }.getOrDefault(emptyList()).distinctBy { it.id }
-                if (batch.isEmpty() || player.repeatMode != Playback.HEART) return@launch
-                val have = player.queue.map { it.id }.toSet()
-                val fresh = batch.filter { it.id !in have }
-                val added = fresh.ifEmpty { batch }
-                heartAddedIds = heartAddedIds + added.filter { likedIds[it.id] != true }.map { it.id }
-                player.appendToQueue(added)
-            } finally {
-                heartBusy = false
-            }
-        }
-    }
-
-    /** 「我喜欢的音乐」的歌单 id。侧栏列表里有就直接拿，没有（刚登录还没拉完）现拉一次。 */
-    /** 当前队列是不是「我喜欢的音乐」。歌单列表还没加载时不拦。 */
-    private fun inLikedContext(): Boolean {
-        val liked = playlists.firstOrNull { it.isLiked } ?: return true
-        return player.contextId == liked.id || player.contextName == "我喜欢的音乐"
-    }
-
-    private suspend fun likedPlaylistId(): Long {
-        playlists.firstOrNull { it.isLiked }?.let { return it.id }
-        val uid = me?.id ?: return 0L
-        return runCatching { Endpoints.userPlaylists(uid) }.getOrDefault(emptyList())
-            .firstOrNull { it.isLiked }?.id ?: 0L
     }
 
     /**
@@ -2260,124 +1920,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 podcastSongs.clear(); podcastSongs.addAll(songs)
             }
         }
-    }
-
-    // ------------------------------------------------------------ 评论
-    /** 评论页的数据。热评与最新分开存，界面按「热评在前」的顺序拼。 */
-    val commentsHot = mutableStateListOf<Comment>()
-    val commentsNew = mutableStateListOf<Comment>()
-    /** 当前歌的红心数 / 评论数（2026-12-12，播放页官方同款数字）。 */
-    var songLikedCount: Long by mutableStateOf(0)
-        private set
-    /** 官方红心数描述（36w+/100w+），播放页直接显示这个，跟官方口径一致。 */
-    var songLikedDesc: String by mutableStateOf("")
-        private set
-    var songCommentCount: Long by mutableStateOf(0)
-        private set
-
-    var commentsTotal: Int by mutableStateOf(0)
-        private set
-    var commentThread: String by mutableStateOf("")
-        private set
-
-    /** 楼中楼展开状态：父评论 id -> 回复列表（官方「展开 N 条回复」）。 */
-    val commentFloors = mutableStateMapOf<Long, List<Comment>>()
-    val commentFloorOpen = mutableStateListOf<Long>()
-
-    /**
-     * 拉一页评论。
-     *
-     * 不给全文缓存：评论是「点进去看一眼」的内容，几十条正文比一屏歌重得多，
-     * 缓存它反而拖慢每次返回。切页时清空重拉即可。
-     */
-    fun loadSongSocial(id: Long) {
-        songLikedCount = 0
-        songLikedDesc = ""
-        songCommentCount = 0
-        viewModelScope.launch {
-            val (liked, desc) = Endpoints.songRedCount(id)
-            if (player.currentSong?.id == id) {
-                songLikedCount = liked
-                songLikedDesc = desc
-            }
-        }
-        viewModelScope.launch {
-            val (_, comments) = Endpoints.songSocial(id)
-            if (player.currentSong?.id == id) songCommentCount = comments
-        }
-    }
-
-    fun loadComments(type: String, id: Long) = viewModelScope.launch {
-        // 点赞要 threadId，接口里它是「类型前缀 + 资源 id」，与评论列表同一个来源。
-        commentThread = threadPrefix(type) + id
-        page {
-            val (total, hot, new) = Endpoints.comments(type, id, 30, 0)
-            withContext(Dispatchers.Main) {
-                commentsTotal = total
-                commentsHot.clear(); commentsHot.addAll(hot)
-                commentsNew.clear(); commentsNew.addAll(new)
-                commentFloors.clear(); commentFloorOpen.clear()
-            }
-        }
-    }
-
-    /** 评论点赞：先动界面再落库，失败回滚（与红心同一个套路）。 */
-    fun likeComment(c: Comment, like: Boolean, hot: Boolean) = viewModelScope.launch {
-        val list = if (hot) commentsHot else commentsNew
-        val i = list.indexOfFirst { it.id == c.id }
-        if (i < 0) return@launch
-        val base = list[i]
-        list[i] = base.copy(liked = like, likedCount = base.likedCount + if (like) 1 else -1)
-        val ok = runCatching { Endpoints.commentLike(commentThread, c.id, like) }.getOrDefault(false)
-        if (!ok) {
-            list[i] = base
-            toast = "点赞失败，请稍后再试"
-        }
-    }
-
-    /** 展开/收起楼中楼回复，第一次展开才拉数据。 */
-    fun toggleFloor(c: Comment) {
-        if (commentFloorOpen.contains(c.id)) {
-            commentFloorOpen.remove(c.id)
-            return
-        }
-        commentFloorOpen.add(c.id)
-        if (commentFloors.containsKey(c.id)) return
-        viewModelScope.launch {
-            val list = runCatching {
-                Endpoints.commentFloor(commentThread, c.id)
-            }.getOrDefault(emptyList())
-            commentFloors[c.id] = list
-        }
-    }
-
-    /** 发评论/回复：成功后重拉列表，新评论出现在最新评论里。 */
-    fun postComment(
-        type: String,
-        id: Long,
-        content: String,
-        replyTo: Comment?,
-        onDone: (Boolean) -> Unit,
-    ) = viewModelScope.launch {
-        val thread = threadPrefix(type) + id
-        val (ok, err) = runCatching {
-            Endpoints.commentAdd(thread, content, replyTo?.id ?: 0)
-        }.getOrDefault(false to "发送失败，请稍后再试")
-        if (ok) {
-            toast = if (replyTo != null) "回复成功" else "评论成功"
-            loadComments(type, id)
-        } else {
-            toast = err.ifEmpty { "发送失败，请稍后再试" }
-        }
-        onDone(ok)
-    }
-
-    private fun threadPrefix(type: String): String = when (type) {
-        "playlist" -> "A_PL_0_"
-        "album" -> "R_AL_3_"
-        "dj" -> "R_DJ_3_"
-        "mv" -> "R_MV_5_"
-        else -> "R_SO_4_"
     }
 
     /** 下拉刷新（第②点）：重新拉当前页，保留已有内容。 */
