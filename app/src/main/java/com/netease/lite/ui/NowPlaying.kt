@@ -521,12 +521,12 @@ fun NowPlayingPage(vm: AppViewModel) {
                                             RoundedCornerShape(999.dp),
                                         )
                                         .clickable { vm.toggleSongArtistFollow() }
-                                        .padding(horizontal = 9.dp, vertical = 2.dp),
+                                        .padding(horizontal = 7.dp, vertical = 1.dp),
                                 ) {
                                     Text(
                                         if (vm.songArtistFollowed) "已关注" else "+ 关注",
                                         color = Color.White.copy(alpha = if (vm.songArtistFollowed) 0.6f else 0.95f),
-                                        fontSize = 10.sp,
+                                        fontSize = 9.sp,
                                         maxLines = 1,
                                     )
                                 }
