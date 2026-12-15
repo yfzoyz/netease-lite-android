@@ -515,18 +515,17 @@ fun NowPlayingPage(vm: AppViewModel) {
                                 Box(
                                     Modifier
                                         .clip(RoundedCornerShape(999.dp))
-                                        .border(
-                                            1.dp,
-                                            Color.White.copy(alpha = if (vm.songArtistFollowed) 0.35f else 0.7f),
-                                            RoundedCornerShape(999.dp),
+                                        // 官方磨砂底（2026-12-15 对照截图量测）：白 8% 半透明、无描边
+                                        .background(
+                                            Color.White.copy(alpha = if (vm.songArtistFollowed) 0.05f else 0.08f),
                                         )
                                         .clickable { vm.toggleSongArtistFollow() }
-                                        .padding(horizontal = 7.dp, vertical = 1.dp),
+                                        .padding(horizontal = 9.dp, vertical = 2.5.dp),
                                 ) {
                                     Text(
-                                        if (vm.songArtistFollowed) "已关注" else "+ 关注",
-                                        color = Color.White.copy(alpha = if (vm.songArtistFollowed) 0.6f else 0.95f),
-                                        fontSize = 9.sp,
+                                        if (vm.songArtistFollowed) "已关注" else "关注",
+                                        color = Color.White.copy(alpha = if (vm.songArtistFollowed) 0.45f else 0.65f),
+                                        fontSize = 10.sp,
                                         maxLines = 1,
                                     )
                                 }
