@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 只暴露在线升级的下载目录。缓存里其它东西（封面、断点）不该能被别的应用读到。 -->
-<paths>
-    <cache-path name="updates" path="updates/" />
-</paths>
