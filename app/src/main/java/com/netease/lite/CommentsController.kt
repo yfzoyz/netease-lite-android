@@ -126,7 +126,7 @@ class CommentsController(
             setToast(if (replyTo != null) "回复成功" else "评论成功")
             loadComments(type, id)
         } else {
-            setToast(err.ifEmpty { "发送失败，请稍后再试" }
+            setToast(err.ifEmpty { "发送失败，请稍后再试" })
         }
         onDone(ok)
     }
