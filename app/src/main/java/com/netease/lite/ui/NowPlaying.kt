@@ -509,6 +509,28 @@ fun NowPlayingPage(vm: AppViewModel) {
                                     },
                                 ),
                             )
+                            // 歌手关注胶囊（官方同款位置，2026-12-15 接入关注数接口）
+                            if (firstArtist != null && vm.songArtistId == firstArtist.id) {
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .border(
+                                            1.dp,
+                                            Color.White.copy(alpha = if (vm.songArtistFollowed) 0.35f else 0.7f),
+                                            RoundedCornerShape(999.dp),
+                                        )
+                                        .clickable { vm.toggleSongArtistFollow() }
+                                        .padding(horizontal = 9.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        if (vm.songArtistFollowed) "已关注" else "+ 关注",
+                                        color = Color.White.copy(alpha = if (vm.songArtistFollowed) 0.6f else 0.95f),
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                         }
                     }
                     // 红心/评论贴右、与歌名+歌手两行居中对齐（2026-12-12
@@ -1603,8 +1625,27 @@ private fun LyricPanel(vm: AppViewModel, modifier: Modifier = Modifier, romaMode
                         label = "lyricFontSize",
                     )
                     val glow = s.style.lyricGlow
+                    // 逐字歌词（官方 yrc）：唱到的字纯白、没唱到的半透明，
+                    // 随 50ms 进度 tick 推进；无逐字数据走整行。
+                    val wordText = if (on && line.words.isNotEmpty()) {
+                        val pos = framePos.value
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            for (w in line.words) {
+                                val sung = pos >= w.startMs
+                                pushStyle(
+                                    androidx.compose.ui.text.SpanStyle(
+                                        color = Color.White.copy(alpha = if (sung) 1f else 0.35f),
+                                    ),
+                                )
+                                append(w.text)
+                                pop()
+                            }
+                        }
+                    } else {
+                        null
+                    }
                     Text(
-                        line.text.ifBlank { "♪" },
+                        wordText ?: androidx.compose.ui.text.AnnotatedString(line.text.ifBlank { "♪" }),
                         color = if (on) Color.White else if (i == readyIndex && showReady) Color.White.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.35f),
                         fontSize = fs.sp,
                         fontWeight = FontWeight.Normal,

@@ -161,7 +161,15 @@ data class User(
     val followed: Boolean = false,
 )
 
-data class LyricLine(val timeMs: Long, val text: String)
+/** 逐字歌词的一个字（官方 yrc，2026-12-15 接入）。 */
+data class LyricWord(val startMs: Long, val durMs: Long, val text: String)
+
+data class LyricLine(
+    val timeMs: Long,
+    val text: String,
+    /** 逐字时间轴；空 = 这首歌没有逐字歌词，按整行高亮。 */
+    val words: List<LyricWord> = emptyList(),
+)
 
 data class Lyrics(
     val lines: List<LyricLine> = emptyList(),
@@ -403,8 +411,21 @@ fun parseUser(u: JSONObject?): User? {
  * 翻译的对齐方式：两边行数**通常**一致，但缺行时网抑云会留一行空 `[]`，
  * 所以这里按索引对齐而不是按时间轴匹配 —— 后者在副歌重复时容易错位。
  */
-fun parseLyrics(lrc: String, tlyric: String, romalrc: String = ""): Lyrics {
-    val lines = parseLrcBody(lrc)
+fun parseLyrics(lrc: String, tlyric: String, romalrc: String = "", yrc: String = ""): Lyrics {
+    val baseLines = parseLrcBody(lrc)
+    val wordLines = parseYrcBody(yrc)
+    // 逐字行按开始时间贴回普通行（两者时间戳可能差几十毫秒，容差 400ms）；
+    // 普通歌词为空但有逐字时，直接用逐字行拼文本。
+    val lines = when {
+        baseLines.isNotEmpty() && wordLines.isNotEmpty() -> baseLines.map { line ->
+            val w = wordLines.minByOrNull { kotlin.math.abs(it.timeMs - line.timeMs) }
+            if (w != null && kotlin.math.abs(w.timeMs - line.timeMs) <= 400) {
+                line.copy(words = w.words)
+            } else line
+        }
+        baseLines.isEmpty() -> wordLines
+        else -> baseLines
+    }
     if (lines.isEmpty()) return Lyrics()
     fun align(raw: String): List<String> {
         val other = parseLrcBody(raw)
@@ -425,6 +446,7 @@ private fun parseLrcBody(raw: String): List<LyricLine> {
     if (raw.isBlank()) return emptyList()
     val out = ArrayList<LyricLine>()
     for (line in raw.lineSequence()) {
+        if (line.trimStart().startsWith("{")) continue
         val tags = LRC_TAG.findAll(line).toList()
         if (tags.isEmpty()) continue
         val text = line.substring(tags.last().range.last + 1).trim()
@@ -453,6 +475,35 @@ private fun parseLrcBody(raw: String): List<LyricLine> {
         last = l.timeMs
     }
     return dedup
+}
+
+private val YRC_HEAD = Regex("""^\[(\d+),(\d+)]""")
+private val YRC_WORD = Regex("""\((\d+),(\d+),\d+\)""")
+
+/** 解析官方逐字歌词 yrc：`[行开始,行时长](字开始,字时长,0)字...`，署名 JSON 行跳过。 */
+fun parseYrcBody(raw: String): List<LyricLine> {
+    if (raw.isBlank()) return emptyList()
+    val out = ArrayList<LyricLine>()
+    for (line in raw.lineSequence()) {
+        val head = YRC_HEAD.find(line) ?: continue
+        val start = head.groupValues[1].toLongOrNull() ?: continue
+        val rest = line.substring(head.range.last + 1)
+        val marks = YRC_WORD.findAll(rest).toList()
+        if (marks.isEmpty()) continue
+        val words = marks.mapIndexed { i, m ->
+            val from = m.range.last + 1
+            val to = if (i + 1 < marks.size) marks[i + 1].range.first else rest.length
+            LyricWord(
+                m.groupValues[1].toLongOrNull() ?: start,
+                m.groupValues[2].toLongOrNull() ?: 0L,
+                rest.substring(from, to),
+            )
+        }.filter { it.text.isNotEmpty() }
+        if (words.isEmpty()) continue
+        out.add(LyricLine(start, words.joinToString("") { it.text }.trim(), words))
+    }
+    out.sortBy { it.timeMs }
+    return out
 }
 
 fun parseSongsFromSearch(j: JSONObject): List<Song> {

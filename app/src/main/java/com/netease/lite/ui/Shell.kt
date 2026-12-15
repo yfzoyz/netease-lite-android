@@ -739,7 +739,7 @@ private fun TopBar(vm: AppViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     decorationBox = { inner ->
                         if (vm.searchInput.isEmpty()) {
-                            Text("搜索音乐", color = s.text3, fontSize = 14.sp, maxLines = 1)
+                            Text(vm.searchHint.ifEmpty { "搜索音乐" }, color = s.text3, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         inner()
                     },

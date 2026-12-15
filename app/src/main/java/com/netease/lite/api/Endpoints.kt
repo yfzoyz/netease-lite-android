@@ -435,15 +435,48 @@ object Endpoints {
     // ------------------------------------------------------------ 歌词 / 评论
 
     suspend fun lyrics(id: Long): Lyrics {
-        // rv=-1 带罗马音（romalrc），官方「译/音」切换用。
+        // 官方 v1（2026-12-15 实测明文免登录）：yv=-1 带逐字歌词 yrc，
+        // tv/rv=-1 带翻译与罗马音。v1 拿不到时回落老接口。
         val j = Client.tryGet(
+            "/api/song/lyric/v1",
+            mapOf(
+                "id" to id, "cp" to false, "tv" to -1, "lv" to -1,
+                "rv" to -1, "kv" to -1, "yv" to -1, "ytv" to -1, "yrv" to -1,
+            ),
+        )
+        val lrc = j.optJSONObject("lrc")?.optString("lyric") ?: ""
+        val yrc = j.optJSONObject("yrc")?.optString("lyric") ?: ""
+        if (lrc.isNotEmpty() || yrc.isNotEmpty()) {
+            return parseLyrics(
+                lrc,
+                j.optJSONObject("tlyric")?.optString("lyric") ?: "",
+                j.optJSONObject("romalrc")?.optString("lyric") ?: "",
+                yrc,
+            )
+        }
+        val old = Client.tryGet(
             "/api/song/lyric",
             mapOf("id" to id, "lv" to -1, "kv" to -1, "tv" to -1, "rv" to -1),
         )
-        val lrc = j.optJSONObject("lrc")?.optString("lyric") ?: ""
-        val tlyric = j.optJSONObject("tlyric")?.optString("lyric") ?: ""
-        val romalrc = j.optJSONObject("romalrc")?.optString("lyric") ?: ""
-        return parseLyrics(lrc, tlyric, romalrc)
+        return parseLyrics(
+            old.optJSONObject("lrc")?.optString("lyric") ?: "",
+            old.optJSONObject("tlyric")?.optString("lyric") ?: "",
+            old.optJSONObject("romalrc")?.optString("lyric") ?: "",
+        )
+    }
+
+    /** 歌手粉丝数 + 是否已关注（2026-12-15 实测明文免登录，登录态回 isFollow）。 */
+    suspend fun artistFollowCount(id: Long): Pair<Long, Boolean> {
+        val j = Client.tryGet("/api/artist/follow/count/get", mapOf("id" to id))
+        val d = j.optJSONObject("data") ?: return 0L to false
+        return d.optLong("fansCnt", 0L) to (d.optBoolean("isFollow") || d.optBoolean("follow"))
+    }
+
+    /** 搜索默认词（官方热词，2026-12-15 实测公开）：展示文案 + 真实关键词。 */
+    suspend fun searchDefaultKeyword(): Pair<String, String> {
+        val j = Client.tryGet("/api/search/defaultkeyword/get")
+        val d = j.optJSONObject("data") ?: return "" to ""
+        return d.optString("showKeyword") to d.optString("realkeyword")
     }
 
     private fun commentPrefix(type: String): String = when (type) {

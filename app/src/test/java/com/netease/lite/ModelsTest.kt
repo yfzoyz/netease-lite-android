@@ -90,4 +90,19 @@ class ModelsTest {
         assertTrue(parseLyrics("", "").lines.isEmpty())
         assertTrue(parseLyrics("没有时间标签", "").lines.isEmpty())
     }
+
+    @Test
+    fun parseLyrics_yrcWordTiming() {
+        val l = parseLyrics(
+            "[00:13.01]从不主动示弱",
+            "",
+            "",
+            "[13010,4780](13010,660,0)从(13670,670,0)不(14370,480,0)主(14850,610,0)动(15490,330,0)示(15820,1070,0)弱",
+        )
+        assertEquals(1, l.lines.size)
+        assertEquals(6, l.lines[0].words.size)
+        assertEquals("从", l.lines[0].words[0].text)
+        assertEquals(13010L, l.lines[0].words[0].startMs)
+        assertEquals("弱", l.lines[0].words[5].text)
+    }
 }

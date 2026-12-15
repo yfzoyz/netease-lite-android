@@ -147,6 +147,51 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val commentFloors get() = commentsCtl.commentFloors
     val commentFloorOpen get() = commentsCtl.commentFloorOpen
     fun loadSongSocial(id: Long) = commentsCtl.loadSongSocial(id)
+
+    /** 播放页歌手关注胶囊：当前歌第一位歌手的粉丝数与关注状态。 */
+    var songArtistId: Long by mutableStateOf(0L)
+        private set
+    var songArtistFans: Long by mutableStateOf(0L)
+        private set
+    var songArtistFollowed: Boolean by mutableStateOf(false)
+        private set
+
+    fun loadSongArtistFollow(song: Song) {
+        val aid = song.artists.firstOrNull { it.id > 0 }?.id ?: 0L
+        songArtistId = aid
+        songArtistFans = 0L
+        songArtistFollowed = false
+        if (aid == 0L) return
+        viewModelScope.launch {
+            val (fans, followed) = runCatching { Endpoints.artistFollowCount(aid) }
+                .getOrDefault(0L to false)
+            if (songArtistId == aid) {
+                songArtistFans = fans
+                songArtistFollowed = followed
+            }
+        }
+    }
+
+    /** 播放页点关注胶囊：乐观更新，失败回滚（与歌手页同一套接口）。 */
+    fun toggleSongArtistFollow() {
+        val aid = songArtistId
+        if (aid == 0L) return
+        if (!loggedIn) { toast = "关注歌手需要登录"; return }
+        val want = !songArtistFollowed
+        songArtistFollowed = want
+        viewModelScope.launch {
+            val real = runCatching { Endpoints.artistSub(aid, want) }.getOrNull()
+            if (real == null) {
+                if (songArtistId == aid) songArtistFollowed = !want
+                toast = if (want) "关注失败，请稍后再试" else "取消关注失败，请稍后再试"
+            } else {
+                if (songArtistId == aid) songArtistFollowed = real
+                val a = artistDetail
+                if (a != null && a.id == aid) artistDetail = a.copy(followed = real)
+                toast = if (real) "已关注" else "已取消关注"
+            }
+        }
+    }
     fun loadComments(type: String, id: Long) = commentsCtl.loadComments(type, id)
     fun likeComment(c: Comment, like: Boolean, hot: Boolean) = commentsCtl.likeComment(c, like, hot)
     fun toggleFloor(c: Comment) = commentsCtl.toggleFloor(c)
@@ -393,8 +438,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** 搜索输入框的文字：输入框在标题栏里（Shell），状态放这里两边共用。 */
     var searchInput: String by mutableStateOf("")
 
+    /** 搜索默认词（官方热词）：展示文案做占位，空提交就搜真实关键词。 */
+    var searchHint: String by mutableStateOf("")
+        private set
+    private var searchHintKeyword: String = ""
+
     fun submitSearch() {
-        if (searchInput.isNotBlank()) search(searchInput, searchType)
+        val kw = searchInput.ifBlank { searchHintKeyword }
+        if (kw.isNotBlank()) search(kw, searchType)
+    }
+
+    fun loadSearchHint() = viewModelScope.launch {
+        val (show, real) = runCatching { Endpoints.searchDefaultKeyword() }.getOrDefault("" to "")
+        if (show.isNotEmpty()) {
+            searchHint = show
+            searchHintKeyword = real
+        }
     }
 
     /** 各路由的数据。用 map 而不是给每个路由一个字段 —— 路由有十来个。 */
@@ -520,6 +579,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // 每次启动静默查一次更新：有新版只弹提示、不强制（2026-12-12 Tanaka），
         // 没新版/查失败都不打扰。弹窗在 Shell 全局层，任意页面都能看到。
         checkUpdate(silent = true)
+        loadSearchHint()
         // 升级包用完就清：装完重启到新版时，cache/updates 里的旧包已无用，
         // 不清会每版堆一个 ~11MB（2026-12-12 Tanaka 问）。同一次运行内
         // 取消安装再回来复用的逻辑不受影响（清理只在启动时）。
@@ -947,6 +1007,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // 这样切歌瞬间通知不会还是上一首的封面。
             viewModelScope.launch { loadLyrics(song.id) }
             viewModelScope.launch { loadSongSocial(song.id) }
+            loadSongArtistFollow(song)
             syncSessionUi()
             maybeRefillHeart()
         }
