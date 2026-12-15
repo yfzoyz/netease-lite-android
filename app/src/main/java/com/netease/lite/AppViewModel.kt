@@ -73,11 +73,32 @@ private const val ARTIST_ALBUM_PAGE = 30
  * 一处刻意的例外：[toast] 和 [error] 是「一次性」的，用完之后界面要清掉，
  * 不然转屏之后就又弹一遍。
  */
+
+/**
+ * 设置单数据源（第3步）：状态与落盘绑在同一个委托里，写属性即落盘、
+ * 并回读 Prefs 的规范化结果（如 gdApiKey 的 trim）。以前每个设置在
+ * ViewModel 和 Prefs 各存一份、靠 updateXxx 手工双写，漏写一处不报错、
+ * 只在真机表现不一致；现在只有一条写路径。
+ */
+private class PrefState<T>(
+    private val save: (T) -> Unit,
+    private val load: () -> T,
+) : kotlin.properties.ReadWriteProperty<Any?, T> {
+    private var state by mutableStateOf(load())
+    override fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): T = state
+    override fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: T) {
+        save(value)
+        state = load()
+    }
+}
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val prefs = Prefs(app)
     val local = LocalIndex(app, prefs)
     val player = PlayerController(viewModelScope)
+
+    private fun <T> prefState(load: () -> T, save: (T) -> Unit) = PrefState(save, load)
 
     // ------------------------------------------------------------ 拆出的控制器（第2步）
     // 检查更新 / 心动模式 / 评论已抽成独立类，这里保留同名转发，UI 引用不用改。
@@ -133,46 +154,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         commentsCtl.postComment(type, id, content, replyTo, onDone)
 
     // ------------------------------------------------------------ 全局状态
-    var skin: String by mutableStateOf(prefs.skin)
+    var skin: String by prefState({ prefs.skin }, { prefs.skin = it })
         private set
-    var quality: String by mutableStateOf(prefs.quality)
+    var quality: String by prefState({ prefs.quality }, { prefs.quality = it })
         private set
 
     /**
      * 界面动效开关。**必须是 Compose 状态而不是直接读 prefs**：设置页里一拨开关，
      * 外壳的 `AnimatedContent` 得当场知道，读 prefs 不会触发重组。
      */
-    var animations: Boolean by mutableStateOf(prefs.animations)
+    var animations: Boolean by prefState({ prefs.animations }, { prefs.animations = it })
         private set
-    var sideCover: Boolean by mutableStateOf(prefs.sideCover)
+    var sideCover: Boolean by prefState({ prefs.sideCover }, { prefs.sideCover = it })
         private set
-    var listCover: Boolean by mutableStateOf(prefs.listCover)
+    var listCover: Boolean by prefState({ prefs.listCover }, { prefs.listCover = it })
         private set
-    var autoCheckin: Boolean by mutableStateOf(prefs.autoCheckin)
+    var autoCheckin: Boolean by prefState({ prefs.autoCheckin }, { prefs.autoCheckin = it })
         private set
-    var autoSkip: Boolean by mutableStateOf(prefs.autoSkip)
+    var autoSkip: Boolean by prefState({ prefs.autoSkip }, { prefs.autoSkip = it })
         private set
     /** 会员曲目换源（1.2.0）。见 [com.netease.lite.api.Unblock]。 */
-    var unblockVip: Boolean by mutableStateOf(prefs.unblockVip)
+    var unblockVip: Boolean by prefState({ prefs.unblockVip }, { prefs.unblockVip = it })
         private set
     /** 自建 GD-API 换源密匙（设置里填的那份）。见 [com.netease.lite.api.Unblock.apiKey]。 */
-    var gdApiKey: String by mutableStateOf(prefs.gdApiKey)
+    var gdApiKey: String by prefState({ prefs.gdApiKey }, { prefs.gdApiKey = it })
         private set
     /** 自建 GD-API 接口地址（设置里填的那份原文）。见 [com.netease.lite.api.Unblock.apiBase]。 */
-    var gdApiBase: String by mutableStateOf(prefs.gdApiBase)
+    var gdApiBase: String by prefState({ prefs.gdApiBase }, { prefs.gdApiBase = it })
         private set
     /** 「测试连接」的结论，留在设置页原地显示（Toast 两秒飘走，结论没看清就没了）。 */
     var gdApiStatus: String? by mutableStateOf(null)
         private set
-    var startPage: String by mutableStateOf(prefs.startPage)
+    var startPage: String by prefState({ prefs.startPage }, { prefs.startPage = it })
         private set
-    var cacheMax: Int by mutableStateOf(prefs.cacheMax)
+    var cacheMax: Int by prefState({ prefs.cacheMax }, { prefs.cacheMax = it })
         private set
-    var downloadQuality: String by mutableStateOf(prefs.downloadQuality)
+    var downloadQuality: String by prefState({ prefs.downloadQuality }, { prefs.downloadQuality = it })
         private set
-    var downloadOrganize: String by mutableStateOf(prefs.downloadOrganize)
+    var downloadOrganize: String by prefState({ prefs.downloadOrganize }, { prefs.downloadOrganize = it })
         private set
-    var downloadTemplate: String by mutableStateOf(prefs.downloadTemplate)
+    var downloadTemplate: String by prefState({ prefs.downloadTemplate }, { prefs.downloadTemplate = it })
         private set
 
     /**
@@ -185,7 +206,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 受媒体库首段白名单限制，填 `Download/` 会下不下来）；现在唯一的口子是下面的
      * [downloadTree]，也就是系统文件夹选择器。这个字段因此退化成常量式的默认值。
      */
-    var downloadDir: String by mutableStateOf(prefs.downloadDir)
+    var downloadDir: String by prefState({ prefs.downloadDir }, { prefs.downloadDir = it })
         private set
 
     /**
@@ -194,7 +215,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 非空时优先于 [downloadDir]，而且不受 MediaStore 标准子树的限制 ——
      * 用户 m00932 第①点要的「自行选择下载到的文件夹」就是这条路。
      */
-    var downloadTree: String by mutableStateOf(prefs.downloadTree)
+    var downloadTree: String by prefState({ prefs.downloadTree }, { prefs.downloadTree = it })
         private set
 
     /**
@@ -203,8 +224,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 作为 `Set` 存进状态而不是每次现切字符串：侧栏一条一条地读 `!hidden.contains(key)`，
      * 每次重组都 split 一遍字符串没必要。
      */
-    var sideHidden: Set<String> by mutableStateOf(
-        prefs.sideHidden.split(',').filter { it.isNotBlank() }.toSet(),
+    var sideHidden: Set<String> by prefState(
+        { prefs.sideHidden.split(',').filter { it.isNotBlank() }.toSet() },
+        { prefs.sideHidden = it.joinToString(",") },
     )
         private set
 
@@ -215,8 +237,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 「组标题还在、内容收起」。合成一个集合会让设置页的勾选与侧栏的折叠
      * 互相打架 —— 用户点标题想看里面，结果把整组从设置里关掉了。
      */
-    var sideFolded: Set<String> by mutableStateOf(
-        prefs.sideFolded.split(',').filter { it.isNotBlank() }.toSet(),
+    var sideFolded: Set<String> by prefState(
+        { prefs.sideFolded.split(',').filter { it.isNotBlank() }.toSet() },
+        { prefs.sideFolded = it.joinToString(",") },
     )
         private set
 
@@ -808,7 +831,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------ 皮肤 / 音质
     fun useSkin(id: String) {
         skin = id
-        prefs.skin = id
     }
 
     /**
@@ -824,7 +846,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun useQuality(q: String) {
         if (q == quality) return
         quality = q
-        prefs.quality = q
         // 没有正在播的歌（冷启动、队列空）就只落盘，别去动播放器。
         // 把档位一起传下去：不传的话数据源层会去读 `Prefs.quality`，而本地
         // 索引里若有这首歌，`resolveById` 会直接返回本地文件 —— 声音一点变化
@@ -832,20 +853,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (player.currentSong != null) player.reloadCurrent(q)
     }
 
-    // 设置页的开关。每个都是「先写内存储存的状态、再落 SharedPreferences」——
-    // 反过来写的话开关要等下次冷启动才生效，等于拨了一下没反应。
-    fun updateAnimations(v: Boolean) { animations = v; prefs.animations = v }
-    fun updateSideCover(v: Boolean) { sideCover = v; prefs.sideCover = v }
-    fun updateListCover(v: Boolean) { listCover = v; prefs.listCover = v }
-    fun updateAutoCheckin(v: Boolean) { autoCheckin = v; prefs.autoCheckin = v }
-    fun updateAutoSkip(v: Boolean) { autoSkip = v; prefs.autoSkip = v }
-    // prefs.unblockVip 的 setter 会顺带把 Unblock.enabled 写掉，所以这里只写 prefs
-    fun updateUnblockVip(v: Boolean) { unblockVip = v; prefs.unblockVip = v }
+    // 设置页的开关。写属性即落盘（PrefState 委托），状态当场生效。
+    fun updateAnimations(v: Boolean) { animations = v }
+    fun updateSideCover(v: Boolean) { sideCover = v }
+    fun updateListCover(v: Boolean) { listCover = v }
+    fun updateAutoCheckin(v: Boolean) { autoCheckin = v }
+    fun updateAutoSkip(v: Boolean) { autoSkip = v }
+    // prefs.unblockVip 的 setter 会顺带把 Unblock.enabled 写掉（委托落盘时触发）
+    fun updateUnblockVip(v: Boolean) { unblockVip = v }
 
-    // prefs.gdApiKey 的 setter 会 trim 并顺带把 Unblock.apiKey 写掉，
-    // 所以状态要回读 prefs，界面上留下的才是真正存下的那份。
-    fun updateGdApiKey(v: String) { prefs.gdApiKey = v; gdApiKey = prefs.gdApiKey }
-    fun updateGdApiBase(v: String) { prefs.gdApiBase = v; gdApiBase = prefs.gdApiBase }
+    // prefs.gdApiKey 的 setter 会 trim 并顺带把 Unblock.apiKey 写掉；
+    // 委托写后回读 prefs，界面上留下的才是真正存下的那份。
+    fun updateGdApiKey(v: String) { gdApiKey = v }
+    fun updateGdApiBase(v: String) { gdApiBase = v }
 
     /** 设置页「测试连接」：结论留在按钮下方，不走一飘而过的 Toast。 */
     fun testGdApiKey() {
@@ -854,11 +874,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             gdApiStatus = com.netease.lite.api.Unblock.testApiKey()
         }
     }
-    fun updateStartPage(v: String) { startPage = v; prefs.startPage = v }
-    fun updateCacheMax(v: Int) { cacheMax = v; prefs.cacheMax = v }
-    fun updateDownloadQuality(v: String) { downloadQuality = v; prefs.downloadQuality = v }
-    fun updateDownloadOrganize(v: String) { downloadOrganize = v; prefs.downloadOrganize = v }
-    fun updateDownloadTemplate(v: String) { downloadTemplate = v; prefs.downloadTemplate = v }
+    fun updateStartPage(v: String) { startPage = v }
+    fun updateCacheMax(v: Int) { cacheMax = v }
+    fun updateDownloadQuality(v: String) { downloadQuality = v }
+    fun updateDownloadOrganize(v: String) { downloadOrganize = v }
+    fun updateDownloadTemplate(v: String) { downloadTemplate = v }
 
     /**
      * 用户 m00932 第①点：设置页只留一个「选择文件夹…」按钮。
@@ -872,13 +892,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun updateDownloadTree(uri: String) {
         downloadTree = uri
-        prefs.downloadTree = uri
         toast = if (uri.isEmpty()) "已恢复到默认下载位置" else "下载地址已改到所选文件夹"
     }
 
     fun toggleSideItem(key: String) {
         sideHidden = if (key in sideHidden) sideHidden - key else sideHidden + key
-        prefs.sideHidden = sideHidden.joinToString(",")
     }
 
     /**
@@ -893,7 +911,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun toggleSideGroup(key: String) {
         sideFolded = if (key in sideFolded) sideFolded - key else sideFolded + key
-        prefs.sideFolded = sideFolded.joinToString(",")
     }
 
     /** 恢复默认设置。皮肤与账号不动 —— 「恢复默认」不该把人踢下线。 */
@@ -911,7 +928,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         useQuality(Endpoints.DEFAULT_QUALITY)
         prefs.rememberProgress = true
         sideHidden = emptySet()
-        prefs.sideHidden = ""
         toast = "已恢复默认设置"
     }
 
